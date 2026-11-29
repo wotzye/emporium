@@ -326,7 +326,7 @@ export function createMap(g: Game): Location {
     }
     if (b.id === 'chiesa') {
       const cp = new THREE.Vector3(0, b.h + 1.2, b.d / 2).applyAxisAngle(new THREE.Vector3(0, 1, 0), b.rot).add(new THREE.Vector3(b.x, 0, b.z));
-      label(t('label.chiesa'), cp.x, cp.y, cp.z, churchOpen(g) && (!g.flag('ch.done') || (!!g.flag('m2.done') && !g.flag('m2.rest'))), 'chiesa');
+      label(t('label.chiesa'), cp.x, cp.y, cp.z, churchOpen(g) && (!g.flag('ch.done') || (!!g.flag('m2.done') && !g.flag('finale'))), 'chiesa');
       const hc = hitBox(b.w + 0.4, b.h + 0.4, b.d + 0.4, 0, b.h / 2, 0, 'chiesa');
       grp.add(hc);
       hotspots.push({
@@ -334,6 +334,8 @@ export function createMap(g: Game): Location {
         obj: hc,
         tap: async () => {
           if (!churchOpen(g)) return g.say('map.churchLocked');
+          // back to San Michele to take Lisa home: straight to the cemetery and its crypt
+          if (g.flag('m2.done') && !g.flag('finale')) return g.go('chiesa_cimitero');
           if (g.flag('ch.done') && !g.flag('ch2.open')) return g.say('map.churchDone');
           if (g.has('churchkey') && !g.flag('ch.unlocked')) {
             g.take('churchkey');
@@ -392,7 +394,7 @@ export function createMap(g: Game): Location {
       grp.add(glint);
       const eh = hitBox(1.6, 2.4, 1.8, 1.3, 1.2, b.d / 2 + 0.6, 'emporio');
       grp.add(eh);
-      hotspots.push({ id: 'emporio', obj: eh, tap: () => g.go('emporio') });
+      hotspots.push({ id: 'emporio', obj: eh, tap: async () => (g.flag('finaleBury') ? g.say('map.emporioClosed') : g.go('emporio')) });
       const mh = hitBox(b.w + 0.3, b.h + 0.8, b.d + 0.3, 0, (b.h + 0.8) / 2, 0, 'macelleria');
       grp.add(mh);
       hotspots.push({
@@ -614,6 +616,7 @@ export function createMap(g: Game): Location {
       if (!g.flag('placedCamera')) return 'hint.map.foto';
       if (g.flag('rl.ticket') && !g.has('valve') && !g.flag('rl.valveIn')) return 'hint.map.valve';
       if (!g.flag('placedRadio')) return 'hint.map.radio';
+      if (g.flag('finale')) return 'hint.map.end';
       if (churchOpen(g) && !g.flag('ch.done')) return 'hint.map.church';
       if (g.flag('ch.done') && !g.flag('vg.cellaKey')) return 'hint.map.vicolo';
       if (g.flag('vg.cellaKey') && !g.flag('m2.done')) return 'hint.map.butcher2';

@@ -547,6 +547,8 @@ export function createEmporio(g: Game): Location {
         await g.say([{ who: 'mercante', key: 'emp.haveRadio' }]);
       } else if (g.has('watch')) {
         await g.say([{ who: 'mercante', key: 'emp.haveWatch' }]);
+      } else if (g.flag('finaleAccept')) {
+        await g.say([{ who: 'diego', key: 'emp.finalAccept1' }, { who: 'diego', key: 'emp.finalAccept2' }]);
       } else if (g.flag('finale')) {
         await g.say([{ who: 'diego', key: 'emp.final1' }, { who: 'diego', key: 'emp.final2' }]);
       } else if (g.flag('m2.done')) {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Game, Location, Hotspot, Interaction } from '../game';
 import { rbox, mesh, mat, hitBox, canvasTex, noise, woodMaterial, cyl, lathe, dust, drapedSheet, normalFromCanvas, fx } from '../builders';
-import { prop, instance, clips } from '../models';
+import { prop, instance } from '../models';
 import { t } from '../i18n';
 import { sleep, suitcase, dive, vgHint, bubbleTex } from './vg_common';
 
@@ -122,103 +122,6 @@ export function sleepingDog() {
 }
 
 /**
- * The real dog (a Labrador, CC-BY kenchoo), posed lying down asleep: the rig has its feet on
- * separate IK bones, so after folding the legs the feet are carried along with the lower legs.
- * Facing +x like the procedural one; about 0.9 m nose to tail.
- */
-export function realDog(): ReturnType<typeof sleepingDog> | null {
-  const o = instance('dog');
-  if (!o) return null;
-  o.traverse((n) => {
-    const m = n as THREE.Mesh;
-    if (m.isMesh && !(m as THREE.SkinnedMesh).isSkinnedMesh) m.visible = false;
-    if (m.isMesh) m.material = (m.material as THREE.Material).clone();
-  });
-  o.updateMatrixWorld(true);
-  const B = (n: string) => o.getObjectByName(n) as THREE.Bone;
-  const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion();
-  const rot = (b: THREE.Object3D, axis: THREE.Vector3, a: number) => {
-    qa.setFromAxisAngle(axis, a);
-    b.parent!.getWorldQuaternion(qb);
-    b.getWorldQuaternion(qc);
-    b.quaternion.copy(qb.invert().multiply(qa.multiply(qc)));
-    b.updateMatrixWorld(true);
-  };
-  const aim = (b: THREE.Object3D, d: [number, number, number]) => {
-    const ch = b.children.find((c) => (c as THREE.Bone).isBone)!;
-    const cur = ch.getWorldPosition(new THREE.Vector3()).sub(b.getWorldPosition(new THREE.Vector3())).normalize();
-    qa.setFromUnitVectors(cur, new THREE.Vector3(...d).normalize());
-    b.parent!.getWorldQuaternion(qb);
-    b.getWorldQuaternion(qc);
-    b.quaternion.copy(qb.invert().multiply(qa.multiply(qc)));
-    b.updateMatrixWorld(true);
-  };
-  const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
-  const FEET: [string, string, number][] = [['IKFrontLegL_47', 'FrontLowerLegL_16', 1.3], ['IKFrontLegR_51', 'FrontLowerLegR_19', 1.3], ['IKBackLegL_45', 'BackLowerLegL_24', 1.1], ['IKBackLegR_49', 'BackLowerLegR_28', 1.1]];
-  const rel = FEET.map(([ik, lo, flat]) => ({ ik: B(ik), lo: B(lo), flat, m: B(lo).matrixWorld.clone().invert().multiply(B(ik).matrixWorld) }));
-  // fold: elbows down, forearms forward on the floor; hind legs tucked, hocks flat; head down
-  aim(B('FrontUpperLegL_17'), [0.05, -0.8, -0.45]);
-  aim(B('FrontUpperLegR_20'), [-0.05, -0.8, -0.45]);
-  rot(B('FrontLowerLegL_16'), X, -1.5);
-  rot(B('FrontLowerLegR_19'), X, -1.5);
-  aim(B('BackLegL_26'), [0.35, -0.55, 0.75]);
-  aim(B('BackLegR_30'), [-0.35, -0.55, 0.75]);
-  aim(B('BackUpperLegL_25'), [0.12, -0.08, -1]);
-  aim(B('BackUpperLegR_29'), [-0.12, -0.08, -1]);
-  rot(B('BackLowerLegL_24'), X, -1.45);
-  rot(B('BackLowerLegR_28'), X, -1.45);
-  rot(B('Neck1_14'), X, 0.42);
-  rot(B('Neck2_13'), X, 0.15);
-  rot(B('Head_1'), X, 0.15);
-  for (const t of ['Tail1_37', 'Tail2_36', 'Tail3_35']) rot(B(t), Y, 0.5);
-  const carry = () => {
-    for (const r of rel) {
-      const w = r.lo.matrixWorld.clone().multiply(r.m);
-      r.ik.parent!.matrixWorld.clone().invert().multiply(w).decompose(r.ik.position, r.ik.quaternion, r.ik.scale);
-      r.ik.updateMatrixWorld(true);
-      rot(r.ik, X, r.flat);
-    }
-  };
-  carry();
-  // the pose's rest, to animate around
-  const names = ['Torso2_22', 'Tail4_34', 'Tail5_33', 'Tail6_32', 'Ear2L_4', 'FrontLowerLegL_16', 'FrontLowerLegR_19', 'Head_1'];
-  const rest = Object.fromEntries(names.map((n) => [n, B(n).quaternion.clone()]));
-  // size, ground, facing +x
-  const g = new THREE.Group();
-  const bb = new THREE.Box3().setFromObject(o, true);
-  const k = 1.05 / (bb.max.z - bb.min.z);
-  o.scale.setScalar(k);
-  o.position.set(-((bb.min.x + bb.max.x) / 2) * k, -bb.min.y * k, -((bb.min.z + bb.max.z) / 2) * k);
-  const inner = new THREE.Group();
-  inner.add(o);
-  inner.rotation.y = Math.PI / 2;
-  g.add(inner);
-  const head = B('Head_1');
-  let paddle = 0, wag = 0;
-  return {
-    group: g,
-    head: head as unknown as THREE.Group,
-    paddle: (v: number) => (paddle = v),
-    wag: (v: number) => (wag = v),
-    update(_dt: number, t: number) {
-      for (const n of names) B(n).quaternion.copy(rest[n]);
-      // breathing, tail, an ear, the paws running in the dream
-      B('Torso2_22').rotateX(Math.sin(t * 2.2) * 0.025);
-      const ta = Math.sin(t * (wag > 0 ? 14 : 1.2)) * (0.05 + wag * 0.35);
-      for (const n of ['Tail4_34', 'Tail5_33', 'Tail6_32']) B(n).rotateY(ta);
-      if (Math.sin(t * 0.7) > 0.96) B('Ear2L_4').rotateX(0.3);
-      if (paddle > 0) {
-        B('FrontLowerLegL_16').rotateX(Math.sin(t * 11) * 0.25 * paddle);
-        B('FrontLowerLegR_19').rotateX(Math.sin(t * 11 + Math.PI) * 0.25 * paddle);
-      }
-      B('Head_1').rotateX(Math.sin(t * 0.5) * 0.02);
-      o.updateMatrixWorld(true);
-      carry();
-    },
-  };
-}
-
-/**
  * The photoscanned dog, really asleep on its side (CC-BY sv.stats): no skeleton, so it only
  * breathes and twitches. Head towards -x (legs towards the viewer); about 1 m long.
  */
@@ -262,27 +165,6 @@ export function photoDog(): ReturnType<typeof sleepingDog> | null {
       inner.position.y = wag ? Math.abs(Math.sin(t * 9)) * 0.008 * wag : 0;
     },
   };
-}
-
-/** The same dog awake, standing (the rigged Labrador, its idle animation): only for trotting off. */
-function standingDog() {
-  const o = instance('dog');
-  if (!o) return null;
-  o.traverse((n) => {
-    const m = n as THREE.Mesh;
-    if (m.isMesh && !(m as THREE.SkinnedMesh).isSkinnedMesh) m.visible = false;
-    if (m.isMesh) m.material = (m.material as THREE.Material).clone();
-  });
-  const bb = new THREE.Box3().setFromObject(o, true);
-  const k = 1.05 / (bb.max.z - bb.min.z);
-  o.scale.setScalar(k);
-  o.position.set(-((bb.min.x + bb.max.x) / 2) * k, -bb.min.y * k, -((bb.min.z + bb.max.z) / 2) * k);
-  const g = new THREE.Group();
-  g.add(o);
-  const mixer = new THREE.AnimationMixer(o);
-  const cl = clips('dog')[0];
-  if (cl) mixer.clipAction(cl).play();
-  return { group: g, update: (dt: number) => mixer.update(dt) };
 }
 
 /**
@@ -375,8 +257,7 @@ export function createVgCane(g: Game): Location {
   const scL = new THREE.PointLight(0xfff0d0, 0, 2.5, 1.5);
   scL.position.set(0.4, scTop + 0.7, 0.6);
   scene.add(scL);
-  const photo = photoDog();
-  const real = photo ?? realDog();
+  const real = photoDog();
   const dog = real ?? sleepingDog();
   dog.group.position.set(0.42, scTop + 0.01, 0.3);
   dog.group.rotation.y = -0.4;
@@ -385,12 +266,7 @@ export function createVgCane(g: Game): Location {
   dog.group.updateMatrixWorld(true);
   // head to tail, for the stroking: from the dog's own head
   const headDir = dog.head.getWorldPosition(new THREE.Vector3()).sub(dog.group.position).setY(0).normalize();
-  // awake, it stands and trots off
-  const walker = photo ? standingDog() : null;
-  if (walker) {
-    walker.group.visible = false;
-    scene.add(walker.group);
-  }
+
   // the thought bubble
   const bubble = new THREE.Group();
   const bubM = new THREE.SpriteMaterial({ map: bubbleTex('ball'), transparent: true, depthWrite: false, alphaTest: 0.02, fog: false });
@@ -540,31 +416,22 @@ export function createVgCane(g: Game): Location {
     bubble.visible = false;
     await g.view('main', 0.8);
     await g.say([{ who: 'diego', key: 'vg.dogWake1' }]);
-    const mover = walker ? walker.group : dog.group;
-    if (walker) {
-      // it gets up: the sleeping one goes, the standing one is there, facing where it goes
-      walker.group.position.set(dog.group.position.x, 0.02 + scTop, dog.group.position.z);
-      walker.group.rotation.y = Math.atan2(3.4, 1.2);
-      dog.group.visible = false;
-      walker.group.visible = true;
-      g.audio.sfx('breath');
-      await sleep(700);
-    }
+    const mover = dog.group;
     const from = mover.position.clone();
     for (let i = 0; i <= 50; i++) {
       const k = i / 50;
-      mover.position.set(from.x + k * 3.4, Math.max(0, from.y * (1 - k * 3)) + Math.abs(Math.sin(k * 20)) * 0.04, from.z + k * 1.2);
+      if (real) mover.position.set(from.x, from.y + k * 0.25, from.z);
+      else mover.position.set(from.x + k * 3.4, Math.max(0, from.y * (1 - k * 3)) + Math.abs(Math.sin(k * 20)) * 0.04, from.z + k * 1.2);
       dog.wag(1);
       mover.traverse((o) => {
         const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-        if (m && k > 0.6) {
+        if (m && k > (real ? 0.1 : 0.6)) {
           m.transparent = true;
-          m.opacity = 1 - (k - 0.6) / 0.4;
+          m.opacity = real ? 1 - (k - 0.1) / 0.9 : 1 - (k - 0.6) / 0.4;
         }
       });
       await sleep(40);
     }
-    if (walker) walker.group.visible = false;
     g.set('vg.d3');
     sync();
     g.audio.sfx('clunk');
@@ -734,7 +601,6 @@ export function createVgCane(g: Game): Location {
     interactions,
     update: (dt, time) => {
       dog.update(dt, time);
-      if (walker?.group.visible) walker.update(dt);
       motes.update(dt, time);
       bubble.position.y = scTop + 1.3 + Math.sin(time * 1.2) * 0.04;
       bub.material.rotation = Math.sin(time * 0.8) * 0.05;

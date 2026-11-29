@@ -28,7 +28,7 @@ export const POINTS: Point[] = [
   { label: "L'Ultimo Scatto (fotografo)", go: 'foto_negozio', flags: BASE },
   { label: "Voci dall'Etere (radio)", go: 'radio_negozio', flags: BASE },
   { label: "L'Ora Ferma (orologi)", go: 'ora_bottega', flags: BASE },
-  { label: 'Chiesa: i 5 oggetti sono a casa, chiave di San Michele', go: 'map', flags: { ...ALL5, churchKeyGiven: true }, items: ['churchkey'] },
+  { label: 'Chiesa: i 5 oggetti sono a casa, chiave di San Michele', go: 'map', flags: { ...ALL5, churchKeyGiven: true, 'ch.unlocked': true }, items: ['churchkey'] },
   { label: 'Chiesa: dentro San Michele', go: 'chiesa_navata', flags: CHURCH },
   { label: 'Cimitero: dopo la cripta, con la pala', go: 'chiesa_cimitero', flags: { ...CHURCH, 'ch.cemEntered': true, 'ch.gate': true, 'ch.crypt': true, 'ch.cryptDone': true, 'ch.shed': true, 'ch.shovel': true, 'ch.tube': true }, items: ['shovel'] },
   { label: 'Valigia dei Sogni: il vicolo', go: 'vg_vicolo', flags: AFTER_CHURCH, items: ['suitcasekey'] },

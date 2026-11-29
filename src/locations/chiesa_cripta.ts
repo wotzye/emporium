@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { Game, Location, Hotspot } from '../game';
-import { room, rbox, mesh, dust, hitBox, mat, textPlane, cyl } from '../builders';
+import { room, rbox, mesh, dust, hitBox, mat, textPlane, cyl, lathe } from '../builders';
 import { t } from '../i18n';
 import { photoOr, oldPhoto } from '../photos';
+import { createMerchant } from '../characters';
 import { stoneWall, stoneFloor, candle, sleep, churchHint, lisaGhostAt, FAMILY } from './chiesa_common';
 import { prop } from '../models';
 
@@ -158,34 +159,161 @@ export function createChiesaCripta(g: Game): Location {
   };
   const panels = [0, 1, 2, 3, 4].map((i) => ({ text: t('mem.diego.' + (i + 1)), draw: photoOr('mem_diego_' + (i + 1), draw(i)) }));
 
-  // Lisa comes home: her remains into her niche, the slab closed over her
+  // the man in black, and his hourglass: he comes down for the last of his things
+  const merC = createMerchant();
+  const mer = merC.group;
+  mer.position.set(-0.5, 0, -0.35);
+  mer.rotation.y = 0.25;
+  mer.visible = false;
+  mer.traverse((o) => (o.userData.noPick = true));
+  scene.add(mer);
+  const fadeMer = (k: number) =>
+    mer.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      for (const x of Array.isArray(m.material) ? m.material : [m.material]) {
+        x.transparent = true;
+        x.opacity = k;
+        x.depthWrite = k > 0.9;
+      }
+    });
+  const brass = mat(0x8a7444, { metalness: 0.85, roughness: 0.35 });
+  const hourglass = new THREE.Group();
+  hourglass.add(lathe([[0, 0], [0.045, 0], [0.045, 0.006], [0.04, 0.03], [0.006, 0.075], [0.04, 0.12], [0.045, 0.144], [0.045, 0.15], [0, 0.15]], new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, roughness: 0.05 }), 0, 0, 0, 16));
+  for (const y of [0, 0.15]) hourglass.add(cyl(0.055, 0.055, 0.012, brass, 0, y, 0, 16));
+  const sandTop = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.04, 14), mat(0xcfc4a8, { roughness: 1 }));
+  sandTop.position.y = 0.11;
+  sandTop.rotation.x = Math.PI;
+  hourglass.add(sandTop);
+  hourglass.scale.setScalar(1.6);
+  hourglass.position.set(tX + 0.1, 0.87, tZ - 0.2);
+  hourglass.visible = false;
+  hourglass.traverse((o) => (o.userData.noPick = true));
+  scene.add(hourglass);
+  // when he goes: sand, falling out of him
+  const sandFall = new THREE.Points(
+    new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 500 * 3 }, (_, i) => (i % 3 === 1 ? Math.random() * 1.9 : (Math.random() - 0.5) * 0.5)), 3)),
+    new THREE.PointsMaterial({ color: 0xcfc4a8, size: 0.02, transparent: true, opacity: 0 }),
+  );
+  sandFall.position.copy(mer.position);
+  sandFall.userData.noPick = true;
+  scene.add(sandFall);
+  let sandK = -1;
+  // the little bundle in the open niche
+  const p6 = nichePos(6);
+  const inNiche = mesh(new THREE.SphereGeometry(0.16, 14, 10), mat(0xd8d2c4, { roughness: 0.9 }), p6.x, p6.y - 0.12, wallZ + 0.0, false);
+  inNiche.scale.set(1.3, 0.6, 0.8);
+  inNiche.visible = !!g.flag('m2.rest') || !!g.flag('m2.inNiche');
+  scene.add(inNiche);
+
+  const closeSlab = async () => {
+    const p = nichePos(6);
+    if (!lisaSlab) return;
+    const from = lisaSlab.position.clone();
+    const r0 = lisaSlab.rotation.clone();
+    g.audio.sfx('scrape');
+    for (let k = 0; k <= 30; k++) {
+      const f = k / 30;
+      lisaSlab.position.set(from.x + (p.x - from.x) * f, from.y + (p.y - from.y) * f, from.z + (wallZ + 0.1 - from.z) * f);
+      lisaSlab.rotation.set(r0.x * (1 - f), r0.y * (1 - f), 0);
+      await sleep(45);
+    }
+    g.audio.sfx('thud');
+  };
+  const credits = async () => {
+    g.audio.musicBox({ gain: 0.35, bars: 24 });
+    await g.ui.rollCredits(`${import.meta.env.MODE === 'single' ? './' : import.meta.env.BASE_URL}logo.jpg`, t('title.name'), t('fin.creditsHead') + '\n\n' + t('ui.creditsText') + '\n\n' + t('fin.creditsTail'));
+    await g.go('map', false);
+  };
+
+  // Lisa comes home; and the man in black comes for her, and makes his offer
   const bringHome = async () => {
     g.deselect();
     g.take('lisaremains');
+    g.set('m2.inNiche');
     g.audio.sfx('sheet');
-    await g.say([{ who: 'diego', key: 'ch.home1' }]);
-    const p = nichePos(6);
+    inNiche.visible = true;
     if (lisaHole) (lisaHole.material as THREE.MeshBasicMaterial).color.set(0x1a1814);
-    if (lisaSlab) {
-      const from = lisaSlab.position.clone();
-      const r0 = lisaSlab.rotation.clone();
-      g.audio.sfx('scrape');
-      for (let k = 0; k <= 30; k++) {
-        const f = k / 30;
-        lisaSlab.position.set(from.x + (p.x - from.x) * f, from.y + (p.y - from.y) * f, from.z + (wallZ + 0.1 - from.z) * f);
-        lisaSlab.rotation.set(r0.x * (1 - f), r0.y * (1 - f), 0);
-        await sleep(45);
-      }
-      g.audio.sfx('thud');
+    await g.say([{ who: 'diego', key: 'ch.home1' }]);
+    // he is here
+    g.audio.hush(6);
+    g.audio.sfx('creak');
+    await sleep(700);
+    mer.visible = true;
+    fadeMer(0);
+    for (let i = 0; i <= 20; i++) {
+      fadeMer(i / 20);
+      await sleep(50);
     }
-    g.set('m2.rest');
-    await sleep(600);
+    merC.setEyes(true);
+    hourglass.visible = true;
+    await g.view('main', 0.8);
+    await g.say([
+      { who: 'mercante', key: 'fin.c1' },
+      { who: 'mercante', key: 'fin.c2' },
+      { who: 'diego', key: 'fin.c3' },
+      { who: 'mercante', key: 'fin.c4' },
+    ]);
+    const c = await g.ui.choice(t('fin.choiceTitle'), t('fin.cChoiceText'), [t('fin.cAccept'), t('fin.cBury')]);
+    g.set('demoEnd2');
+    if (c === 0) {
+      // he takes his hand: Lisa goes with the man in black, Diego gets the shop
+      g.set('finaleAccept');
+      await g.say([{ who: 'diego', key: 'fin.a1' }, { who: 'mercante', key: 'fin.a2' }]);
+      g.audio.rec('ghostwhisper', { gain: 0.6 });
+      await lisa.appear();
+      await g.say([{ who: 'lisa', key: 'fin.a3' }]);
+      await lisa.vanish();
+      inNiche.visible = false;
+      g.set('finale');
+      g.diaryPage('finaleAccept');
+      g.rebuild('map');
+      g.rebuild('emporio');
+      await g.ui.fadeOut(1500);
+      await g.ui.cards(['fin.acc1', 'fin.acc2', 'fin.acc3', 'fin.acc4', 'fin.end5']);
+      return credits();
+    }
+    // no: she stays with her family
+    g.set('finaleBury');
+    await g.say([{ who: 'diego', key: 'fin.b1' }, { who: 'mercante', key: 'fin.m4' }]);
     g.audio.rec('ghostwhisper', { gain: 0.6 });
     await lisa.appear();
+    await g.say([{ who: 'lisa', key: 'fin.l1' }]);
+    g.audio.sfx('heart');
+    for (;;) {
+      const ok = await g.physical('flip', 'fin.flipText');
+      if (ok) break;
+      await g.say([{ who: 'lisa', key: 'fin.l2' }]);
+    }
+    // the sand runs out of him
+    hourglass.rotation.z = Math.PI;
+    g.audio.rec('possessed', { gain: 0.5, dur: 3 });
+    g.engine.shake(0.06, 1.2);
+    merC.setEyes(false);
+    sandK = 0;
+    for (let i = 20; i >= 0; i--) {
+      fadeMer(i / 20);
+      mer.scale.y = 0.4 + (i / 20) * 0.6;
+      await sleep(90);
+    }
+    mer.visible = false;
+    hourglass.visible = false;
+    await sleep(800);
+    await g.view('wall', 0.8);
+    await closeSlab();
+    g.set('m2.rest');
     await g.say([{ who: 'lisa', key: 'ch.home2' }, { who: 'diego', key: 'ch.home3' }, { who: 'lisa', key: 'ch.home4' }]);
     await lisa.vanish();
     await g.say([{ who: 'diego', key: 'ch.home5' }]);
+    g.audio.musicBox({ gain: 0.5, runDown: true, bars: 13 });
+    await sleep(1500);
+    g.set('finale');
+    g.diaryPage('finaleBury');
     g.rebuild('map');
+    g.rebuild('emporio');
+    await g.ui.fadeOut(1500);
+    await g.ui.cards(['fin.bury1', 'fin.bury2', 'fin.bury3', 'fin.bury4', 'fin.end5']);
+    return credits();
   };
 
   const hotspots: Hotspot[] = [
@@ -217,6 +345,7 @@ export function createChiesaCripta(g: Game): Location {
       tap: async (item) => {
         if (i === 6 && item === 'lisaremains') return bringHome();
         if (i === 6 && g.flag('m2.rest')) return item ? g.nope() : say('ch.nicheLisaRest');
+        if (i === 6 && g.flag('finaleAccept')) return item ? g.nope() : say('ch.nicheEmpty');
         if (item) return g.nope();
         return say('ch.niche' + i);
       },
@@ -250,6 +379,14 @@ export function createChiesaCripta(g: Game): Location {
     update: (dt, time) => {
       motes.update(dt, time);
       lisa.update(dt, time, g.engine.camera);
+      if (mer.visible) merC.update(dt, time, g.engine.camera);
+      if (sandK >= 0) {
+        sandK += dt;
+        const pm = sandFall.material as THREE.PointsMaterial;
+        pm.opacity = Math.max(0, 0.9 - sandK * 0.25);
+        sandFall.position.y = -sandK * 0.6;
+        if (pm.opacity <= 0) sandK = -1;
+      }
       const f = 0.85 + Math.sin(time * 9) * 0.08 + Math.sin(time * 23) * 0.05;
       cnd.light.intensity = 0.8 * f;
       cnd.flame.scale.y = 1.8 * f;
