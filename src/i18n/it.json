@@ -1802,11 +1802,11 @@
   "ch.end1": "Te l'avevo detto, Diego.",
   "ch.end2": "Lisa... dove sei? Cosa ti è successo?",
   "ch.end3": "Ci sono cose che non si possono raccontare. Bisogna vederle.",
-  "ch.end4": "Quello che resta di me non è qui. È rimasto dove tutto è finito: in macelleria.",
+  "ch.end4": "Quello che resta di me non è qui. Non posso dirti dove: devi vederlo con i tuoi occhi.",
   "ch.end5": "E prima di morire ho fatto un sogno. Il mio sogno è in una delle valigie, nella bottega del Valigiaio.",
   "ch.end6": "Queste sono le chiavi della vetrina della Valigia dei Sogni. Trovami, fratello mio.",
-  "ch.end7": "La macelleria. E la bottega del Valigiaio. Vengo a cercarti, Lisa.",
-  "note.lisaDream": "Lisa: i suoi resti sono in macelleria, «dove tutto è finito». Il suo sogno è in una delle valigie del Valigiaio: mi ha dato le chiavi della vetrina della Valigia dei Sogni.",
+  "ch.end7": "La bottega del Valigiaio. Vengo a cercarti, Lisa.",
+  "note.lisaDream": "Lisa: quello che resta di lei non è nella tomba, devo vederlo con i miei occhi. Il suo sogno è in una delle valigie del Valigiaio: mi ha dato le chiavi della vetrina della Valigia dei Sogni.",
   "hint.ch.jacket": "Ti serve una pala. Il sagrestano fa anche il becchino: guarda nell'armadio della sagrestia, nella sua giacca.",
   "hint.ch.shed": "Il capanno degli attrezzi è al cimitero, sulla destra. Aprilo con la chiave del sagrestano e prendi la pala.",
   "hint.ch.dig": "Davanti alla croce senza nome, con la pala: passa il dito avanti e indietro sulla terra finché non trovi la cassa.",
@@ -1977,7 +1977,7 @@
   "books.noBig": "Un libro grande sopra uno piccolo? Crolla tutto.",
   "books.free": "Adesso «L'anello magico» è da solo: prendilo.",
   "books.moves": "Mosse: {n}",
-  "vg.lisaBook1": "Il mio libro. Lo leggevi con le voci, ti ricordi? Il drago lo facevi con la voce di papà.",
+  "vg.lisaBook1": "Il mio libro. Lo leggevi con le voci, ti ricordi? Per l'uccellino cinguettavi, e io ridevo.",
   "vg.lisaBook2": "Adesso devi ricordare tutto, Diego. Anche quello che ti hanno tolto.",
   "vg.lisaBook3": "Io ricordo. Mi hai nascosto qui dentro, e lui...",
   "vg.lisaBook4": "No. Non ti ho nascosto. Ti ho spinto fuori.",
@@ -2126,5 +2126,6 @@
   "diary.finaleAccept.text": "Da oggi l'Emporio è mio.\nNon ricordo bene come ci sono arrivato.\nSullo scaffale in alto c'è una valigetta con il cartellino bianco. Non la vendo.",
   "map.emporioClosed": "L'Emporio è chiuso. La chiave ce l'ho io, finché non arriveranno i nuovi custodi.",
   "emp.finalAccept1": "Il mio negozio. Il mio bancone.",
-  "emp.finalAccept2": "Benvenuti all'Emporio. Cercate qualcosa di prezioso?"
+  "emp.finalAccept2": "Benvenuti all'Emporio. Cercate qualcosa di prezioso?",
+  "m2.caughtTorch": "Come ha fatto a notarmi? Forse qualcosa mi rende troppo visibile..."
 }

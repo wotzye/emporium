@@ -86,7 +86,8 @@ export function createVgBallo(g: Game): Location {
     } else scene.add(mesh(new THREE.SphereGeometry(0.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe8b0 }), x, H - 1.2, z, false));
     const l = new THREE.PointLight(0xffd8a0, 26, 14, 1.4);
     l.position.set(x, H - 1.5, z);
-    l.castShadow = z < 0;
+    // a point light's shadow draws the whole hall six more times a frame: not on a phone
+    l.castShadow = z < 0 && !matchMedia('(pointer: coarse)').matches;
     scene.add(l);
     chand.push(l);
   }
@@ -174,7 +175,7 @@ export function createVgBallo(g: Game): Location {
   // a full hall: how many depends on the graphics setting (each guest is a whole skinned body)
   const q = g.save.settings.quality;
   const phone = matchMedia('(pointer: coarse)').matches;
-  const NP = phone ? (q === 'high' ? 6 : 4) : q === 'high' ? 10 : q === 'low' ? 5 : 8;
+  const NP = phone ? (q === 'high' ? 5 : 3) : q === 'high' ? 10 : q === 'low' ? 5 : 8;
   const NW = phone ? (q === 'high' ? 3 : 2) : q === 'high' ? 8 : q === 'low' ? 3 : 6;
   const MEN = ['#111111', '#1a1a24', '#141414', '#22201c', '#0e0e10'];
   const GOWNS = ['#6a1a2a', '#1a3a5a', '#c8b88a', '#2a4a2a', '#5a2a5a', '#d8d0c0', '#3a2a1a', '#7a6a8a', '#1a1a1a', '#8a3a3a'];

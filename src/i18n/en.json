@@ -1802,11 +1802,11 @@
   "ch.end1": "I told you, Diego.",
   "ch.end2": "Lisa... where are you? What happened to you?",
   "ch.end3": "There are things that can't be told. They have to be seen.",
-  "ch.end4": "What's left of me isn't here. It stayed where it all ended: at the butcher's.",
+  "ch.end4": "What's left of me isn't here. I can't tell you where: you have to see it with your own eyes.",
   "ch.end5": "And before I died I had a dream. My dream is in one of the suitcases, in the Suitcase Maker's shop.",
   "ch.end6": "These are the keys to the display case of the Dream Suitcase. Find me, my brother.",
-  "ch.end7": "The butcher's. And the Suitcase Maker's shop. I'm coming to find you, Lisa.",
-  "note.lisaDream": "Lisa: her remains are at the butcher's, «where it all ended». Her dream is in one of the Suitcase Maker's suitcases: she gave me the keys to the Dream Suitcase display case.",
+  "ch.end7": "The Suitcase Maker's shop. I'm coming to find you, Lisa.",
+  "note.lisaDream": "Lisa: what's left of her isn't in the grave, I have to see it with my own eyes. Her dream is in one of the Suitcase Maker's suitcases: she gave me the keys to the Dream Suitcase display case.",
   "hint.ch.jacket": "You need a shovel. The sexton is also the gravedigger: look in the sacristy wardrobe, in his jacket.",
   "hint.ch.shed": "The tool shed is in the cemetery, on the right. Open it with the sexton's key and take the shovel.",
   "hint.ch.dig": "At the cross with no name, with the shovel: swipe back and forth over the earth until you find the box.",
@@ -1977,7 +1977,7 @@
   "books.noBig": "A big book on a small one? It'll all come down.",
   "books.free": "Now \"The Magic Ring\" is on its own: take it.",
   "books.moves": "Moves: {n}",
-  "vg.lisaBook1": "My book. You read it with the voices, remember? You did the dragon in Dad's voice.",
+  "vg.lisaBook1": "My book. You read it with the voices, remember? For the little bird you chirped, and I laughed.",
   "vg.lisaBook2": "Now you have to remember everything, Diego. Even what they took from you.",
   "vg.lisaBook3": "I remember. You hid me in here, and he...",
   "vg.lisaBook4": "No. I didn't hide you. I pushed you out.",
@@ -2126,5 +2126,6 @@
   "diary.finaleAccept.text": "From today the Emporium is mine.\nI don't quite remember how I got here.\nOn the top shelf there's a little suitcase with a blank tag. I'm not selling it.",
   "map.emporioClosed": "The Emporium is closed. I have the key, until its new keepers arrive.",
   "emp.finalAccept1": "My shop. My counter.",
-  "emp.finalAccept2": "Welcome to the Emporium. Looking for something precious?"
+  "emp.finalAccept2": "Welcome to the Emporium. Looking for something precious?",
+  "m2.caughtTorch": "How did he spot me? Maybe something is making me too easy to see..."
 }

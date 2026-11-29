@@ -10,7 +10,7 @@ export const TEST_MODE = true;
 type Flags = Record<string, boolean | number | string>;
 interface Point { label: string; go: string; flags: Flags; items?: string[] }
 
-const BASE: Flags = { introMap: true, metMerchant: true, fledButcher: true, hasTorch: true };
+const BASE: Flags = { introMap: true, metMerchant: true, metLisa: true, fledButcher: true, hasTorch: true };
 const ALL5: Flags = { ...BASE, placedRazor: true, placedGlasses: true, placedWatch: true, placedCamera: true, placedRadio: true, chapter2: true, demoEnd: true };
 const CHURCH: Flags = { ...ALL5, churchKeyGiven: true, 'ch.unlocked': true, 'ch.entered': true };
 const AFTER_CHURCH: Flags = { ...CHURCH, 'ch.cryptDone': true, 'ch.dug': true, 'ch.coffin': true, 'ch.done': true, 'vg.call': true };
@@ -71,6 +71,7 @@ export function testMenu(game: Game, beforeGo: () => Promise<void>): Promise<boo
         game.persist();
         game.ui.refreshStatic();
         game.ui.renderInventory(game.save.inventory, null);
+        game.updateLisaBadge();
         await beforeGo();
         await game.go(pt.go);
         res(true);

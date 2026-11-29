@@ -156,8 +156,17 @@ function loadOne(id: ModelId): Promise<void> {
   }
   return p;
 }
-/** load these first, now, side by side */
-export const loadNow = (ids: Iterable<ModelId>) => Promise.all([...ids].map(loadOne)).then(() => undefined);
+/** load these first, now, side by side (the background queue waits meanwhile: on a phone the
+ *  four lanes would otherwise share the line and the CPU with what the room needs right now) */
+let urgent = 0;
+export const loadNow = (ids: Iterable<ModelId>) => {
+  const list = [...ids].filter((i) => i in FILES);
+  if (!list.length) return Promise.resolve();
+  urgent++;
+  return Promise.all(list.map(loadOne))
+    .then(() => undefined)
+    .finally(() => urgent--);
+};
 
 const CHAR_IDS: ModelId[] = ['male', 'female', 'hairLong', 'hairParted', 'hairBuzzed', 'beard', 'brows', 'hairBuns', 'merchant', 'butcherScale', 'fingers', 'hand', 'brain', 'meatHook', 'barberPole', 'streetLamp'];
 /** Resolves when the characters are in; props keep loading in the background. */
@@ -173,7 +182,11 @@ export function preloadModels(onProgress?: (k: number) => void) {
   const FIRST: ModelId[] = ['rocking', 'bookcaseA', 'booksA', 'globeA', 'angelA', 'vaseA', 'ashtrayA', 'dollB', 'shoe', 'catStatue', 'doll', 'pocketWatch', 'bellowsCam', 'spectacles', 'razorM', 'redRadio'];
   const rest = [...FIRST.filter((i) => i in FILES), ...all.filter((i) => !CHAR_IDS.includes(i) && !FIRST.includes(i))];
   let lanes = 4;
-  const next = () => {
+  const next = (): void => {
+    if (urgent > 0) {
+      setTimeout(next, 120);
+      return;
+    }
     const id = rest.shift();
     if (!id) {
       if (--lanes <= 0) allLoaded();

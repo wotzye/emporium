@@ -645,11 +645,15 @@ export function createEmporio(g: Game): Location {
   const telling = async (key: string) => {
     await g.say([{ who: 'mercante', key: `emp.story.${key}1` }, { who: 'mercante', key: `emp.story.${key}2` }, { who: 'diego', key: `emp.story.${key}3` }]);
   };
+  // the story is over: the Emporium is Diego's now, and the cursed things are no longer anybody's to play with
+  const ended = () => !!g.flag('finale');
+  hourglass.visible = !ended();
+  ledger.visible = !ended();
   const hotspots: Hotspot[] = [
     ...TOP_STORIES.map((k, i): Hotspot => ({
       id: 'story_' + k,
       obj: topHits[i],
-      when: () => g.viewName === 'case',
+      when: () => g.viewName === 'case' && !ended(),
       tap: async (item) => {
         if (item) return g.nope();
         return telling(k);
@@ -664,38 +668,38 @@ export function createEmporio(g: Game): Location {
       if (item) return g.nope();
       await merchantTalk();
     } },
-    { id: 'slot', obj: hSlot, when: () => g.viewName === 'case', tap: async (item) => {
+    { id: 'slot', obj: hSlot, when: () => g.viewName === 'case' && !ended(), tap: async (item) => {
       if (item === 'razor') return placeRazor();
       if (item === 'glasses') return placeObject('glasses');
       if (item) return g.nope();
       if (g.flag('placedRazor')) return replay('razor');
       return g.say([{ who: 'diego', key: 'emp.slotEmpty', vars: { name: t('tag.barbiere') } }]);
     } },
-    { id: 'slotFoto', obj: hSlotFoto, when: () => g.viewName === 'case', tap: async (item) => {
+    { id: 'slotFoto', obj: hSlotFoto, when: () => g.viewName === 'case' && !ended(), tap: async (item) => {
       if (item === 'camera') return placeObject('camera');
       if (item) return g.nope();
       if (g.flag('placedCamera')) return replay('camera');
       return g.say([{ who: 'diego', key: 'emp.slotEmpty', vars: { name: t('tag.fotografo') } }]);
     } },
-    { id: 'slotRadio', obj: hSlotRadio, when: () => g.viewName === 'case', tap: async (item) => {
+    { id: 'slotRadio', obj: hSlotRadio, when: () => g.viewName === 'case' && !ended(), tap: async (item) => {
       if (item === 'radio') return placeObject('radio');
       if (item) return g.nope();
       if (g.flag('placedRadio')) return replay('radio');
       return g.say([{ who: 'diego', key: 'emp.slotEmpty', vars: { name: t('tag.radio') } }]);
     } },
-    { id: 'slotOra', obj: hSlotOra, when: () => g.viewName === 'case', tap: async (item) => {
+    { id: 'slotOra', obj: hSlotOra, when: () => g.viewName === 'case' && !ended(), tap: async (item) => {
       if (item === 'watch') return placeObject('watch');
       if (item) return g.nope();
       if (g.flag('placedWatch')) return replay('watch');
       return g.say([{ who: 'diego', key: 'emp.slotEmpty', vars: { name: t('tag.orologeria') } }]);
     } },
-    { id: 'slotAda', obj: hSlotAda, when: () => g.viewName === 'case', tap: async (item) => {
+    { id: 'slotAda', obj: hSlotAda, when: () => g.viewName === 'case' && !ended(), tap: async (item) => {
       if (item === 'glasses') return placeObject('glasses');
       if (item) return g.nope();
       if (g.flag('placedGlasses')) return replay('glasses');
       return g.say([{ who: 'diego', key: 'emp.slotEmpty', vars: { name: t('tag.ada') } }]);
     } },
-    { id: 'case', obj: hCase, view: 'case', when: () => g.viewName !== 'case', tap: async (item) => {
+    { id: 'case', obj: hCase, view: 'case', when: () => g.viewName !== 'case' && !ended(), tap: async (item) => {
       if (item === 'razor') return placeRazor();
       if (item === 'glasses') return placeObject('glasses');
       if (item === 'watch') return placeObject('watch');
@@ -708,7 +712,7 @@ export function createEmporio(g: Game): Location {
       if (item) return g.nope();
       await g.say('emp.shelves');
     } },
-    { id: 'hourglass', obj: hHourglass, view: 'counter', tap: async (item) => {
+    { id: 'hourglass', obj: hHourglass, view: 'counter', when: () => !ended(), tap: async (item) => {
       if (item) return g.nope();
       await g.say([{ who: 'mercante', key: 'emp.hourglass1' }]);
       const ok = await g.physical('flip', 'emp.hourglassText');
@@ -727,7 +731,7 @@ export function createEmporio(g: Game): Location {
         sand.rotation.x = Math.PI;
       }, 8000);
     } },
-    { id: 'ledger', obj: hLedger, view: 'counter', tap: async (item) => {
+    { id: 'ledger', obj: hLedger, view: 'counter', when: () => !ended(), tap: async (item) => {
       if (item) return g.nope();
       eyes.visible = true;
       await g.say([{ who: 'diego', key: 'emp.ledger1' }, { who: 'mercante', key: 'emp.ledger2' }]);
@@ -773,6 +777,9 @@ export function createEmporio(g: Game): Location {
       }
     },
     enter: async () => {
+      merchant.visible = !ended();
+      hourglass.visible = !ended();
+      ledger.visible = !ended();
       preloadPhotos(['bar', 'ada', 'ora', 'foto', 'radio'].flatMap((k) => [1, 2, 3, 4, 5].map((n) => `mem_${k}_${n}`)));
       g.audio.sfx('bell');
       // a save from before the church key existed: he hands it over now

@@ -327,6 +327,12 @@ export function createMacCella(g: Game): Location {
       await caught('m2.caughtDoor');
       return hidePhase();
     }
+    if (g.engine.torchOn) {
+      // a lit torch under a sheet: he sees the glow at once
+      await sleep(1600);
+      await caught('m2.caughtTorch');
+      return hidePhase();
+    }
     const ok = await holdBreath({
       danger,
       over: () => brunoAt((performance.now() - walkStart) / 1000).done,

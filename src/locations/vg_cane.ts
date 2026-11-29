@@ -286,7 +286,7 @@ export function createVgCane(g: Game): Location {
     dot.position.set(x, y, 0);
     bubble.add(dot);
   }
-  bubble.position.set(0.0, scTop + 1.3, 0.4);
+  bubble.position.set(-0.3, scTop + 0.95, 0.4);
   bubble.traverse((o) => (o.userData.noPick = true));
   fx(bubble);
   scene.add(bubble);
@@ -322,9 +322,9 @@ export function createVgCane(g: Game): Location {
     c.bezierCurveTo(w * 0.3, h * 0.9, w * 0.7, h * 0.1, w, h * 0.7);
     c.stroke();
   });
-  const ball = mesh(new THREE.SphereGeometry(0.07, 20, 14), new THREE.MeshStandardMaterial({ map: ballTex(true), roughness: 0.5 }), -1.8, 0.07, 1.4);
+  const ball = mesh(new THREE.SphereGeometry(0.07, 20, 14), new THREE.MeshStandardMaterial({ map: ballTex(true), roughness: 0.5 }), -1.5, 0.07, 1.0);
   scene.add(ball);
-  const ball2 = mesh(new THREE.SphereGeometry(0.065, 20, 14), new THREE.MeshStandardMaterial({ map: ballTex(false), roughness: 0.8 }), 1.6, 0.065, 1.9);
+  const ball2 = mesh(new THREE.SphereGeometry(0.065, 20, 14), new THREE.MeshStandardMaterial({ map: ballTex(false), roughness: 0.8 }), 1.5, 0.065, 1.3);
   scene.add(ball2);
   const stick = cyl(0.018, 0.022, 0.6, woodMaterial({ base: '#6a4a2a' }), -2.2, 0.02, -0.6, 8);
   stick.rotation.z = Math.PI / 2;
@@ -346,14 +346,14 @@ export function createVgCane(g: Game): Location {
   box.add(bone);
   const duck = blob(0.06, 0.05, 0.05, mat(0xe8c840, { roughness: 0.5 }), 0.18, 0.32, 0);
   box.add(duck);
-  box.position.set(2.5, 0, 0.9);
+  box.position.set(2.3, 0, 0.2);
   box.rotation.y = -1.2;
   scene.add(box);
-  const bowl = lathe([[0.001, 0], [0.12, 0], [0.16, 0.07], [0.14, 0.08], [0.1, 0.02], [0.001, 0.02]], mat(0x2a4a8a, { roughness: 0.4, metalness: 0.2 }), 2.2, 0, 1.9, 24);
+  const bowl = lathe([[0.001, 0], [0.12, 0], [0.16, 0.07], [0.14, 0.08], [0.1, 0.02], [0.001, 0.02]], mat(0x2a4a8a, { roughness: 0.4, metalness: 0.2 }), 2.0, 0, 1.0, 24);
   scene.add(bowl);
   const slipper = prop('shoe', { width: 0.24, grey: 0.4 });
   const slip = slipper ?? rbox(0.24, 0.08, 0.1, 0.03, mat(0x7a5a8a), 0, 0.04, 0);
-  slip.position.set(-0.9, 0, 1.9);
+  slip.position.set(-0.7, 0, 1.4);
   slip.rotation.y = 1.0;
   scene.add(slip);
   const cat = prop('catStatue', { height: 0.38, grey: 0.6 });
@@ -367,14 +367,17 @@ export function createVgCane(g: Game): Location {
 
   const hDog = hitBox(1.1, 0.45, 0.6, 0.4, scTop + 0.2, 0.3, 'dog');
   hDog.rotation.y = -0.4;
-  const hBall = hitBox(0.3, 0.25, 0.3, -1.8, 0.1, 1.4, 'ball');
-  const hBall2 = hitBox(0.3, 0.25, 0.3, 1.6, 0.1, 1.9, 'ball2');
-  const hBox = hitBox(0.8, 0.5, 0.6, 2.5, 0.25, 0.9, 'box');
-  const hSlip = hitBox(0.4, 0.2, 0.3, -0.9, 0.1, 1.9, 'slipper');
+  const hBall = hitBox(0.3, 0.25, 0.3, -1.5, 0.1, 1.0, 'ball');
+  const hBall2 = hitBox(0.3, 0.25, 0.3, 1.5, 0.1, 1.3, 'ball2');
+  const hBox = hitBox(0.8, 0.5, 0.6, 2.3, 0.25, 0.2, 'box');
+  const hSlip = hitBox(0.4, 0.2, 0.3, -0.7, 0.1, 1.4, 'slipper');
   const hStick = hitBox(0.7, 0.2, 0.3, -2.2, 0.1, -0.6, 'stick');
   const hCat = hitBox(0.4, 0.5, 0.4, -2.4, 0.25, 0.6, 'cat');
-  const hBowl = hitBox(0.4, 0.2, 0.4, 2.2, 0.1, 1.9, 'bowl');
-  const hCase = hitBox(1.3, 0.6, 0.9, 0.4, 0.3, 0.3, 'case');
+  const hBowl = hitBox(0.4, 0.2, 0.4, 2.0, 0.1, 1.0, 'bowl');
+  // the whole suitcase, with a margin (its own surface must not swallow the tap)
+  sc.traverse((o) => (o.userData.passThrough = true));
+  blanket.userData.passThrough = true;
+  const hCase = hitBox(1.6, scTop + 0.15, 1.1, 0.4, (scTop + 0.15) / 2, 0.3, 'case');
   hCase.rotation.y = -0.4;
   scene.add(hDog, hBall, hBall2, hBox, hSlip, hStick, hCat, hBowl, hCase);
 
@@ -403,8 +406,9 @@ export function createVgCane(g: Game): Location {
     await sleep(900);
     dog.wag(0);
     if (s < 4) {
-      // the bubble pops and another dream comes up
+      // back out to see the bubble: it pops and another dream comes up
       bubble.scale.setScalar(0.01);
+      if (g.viewName !== 'main') await g.view('main', 0.7);
       sync();
       for (let i = 0; i <= 12; i++) {
         bubble.scale.setScalar(i / 12);
@@ -592,17 +596,17 @@ export function createVgCane(g: Game): Location {
     startView: 'main',
     exitTo: 'vg_vetrina',
     views: {
-      main: { pos: [0.2, 1.7, 3.6], look: [0.2, 0.6, -0.4], yaw: 60, pitch: 18, fov: 62 },
+      main: { pos: [0.2, 2.7, 3.9], look: [0.2, 0.4, 0.1], yaw: 60, pitch: 18, fov: 62 },
       dog: { pos: [0.9, 1.35, 1.85], look: [0.4, scTop + 0.15, 0.3], parent: 'main', yaw: 25, pitch: 15 },
       pet: { pos: petPos.toArray() as [number, number, number], look: [0.42, scTop + 0.15, 0.3], parent: 'main', yaw: 10, pitch: 8, fov: 50 },
-      box: { pos: [1.9, 1.2, 1.9], look: [2.5, 0.25, 0.9], parent: 'main', yaw: 25, pitch: 15 },
+      box: { pos: [1.6, 1.3, 1.3], look: [2.3, 0.25, 0.2], parent: 'main', yaw: 25, pitch: 15 },
     },
     hotspots,
     interactions,
     update: (dt, time) => {
       dog.update(dt, time);
       motes.update(dt, time);
-      bubble.position.y = scTop + 1.3 + Math.sin(time * 1.2) * 0.04;
+      bubble.position.y = scTop + 0.95 + Math.sin(time * 1.2) * 0.04;
       bub.material.rotation = Math.sin(time * 0.8) * 0.05;
       for (let i = hearts.length - 1; i >= 0; i--) {
         const h = hearts[i];

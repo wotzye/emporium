@@ -1021,7 +1021,7 @@ export class Game {
           show = inside || edge !== 0;
           if (show) {
             const x = edge ? (edge < 0 ? 26 : w - 26) : ((v.x + 1) / 2) * w;
-            const y = Math.min(Math.max(((1 - v.y) / 2) * hh, 90), hh - 160);
+            const y = Math.min(Math.max(((1 - v.y) / 2) * hh, 70), hh - 70);
             m.el.style.transform = `translate(${x}px, ${y}px)` + (edge ? ` rotate(${edge * 90}deg)` : '');
           }
         }
