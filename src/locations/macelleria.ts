@@ -5,7 +5,8 @@ import { createBruno, createLisa } from '../characters';
 import { prop } from '../models';
 import { t } from '../i18n';
 import { oldPhoto } from '../photos';
-import { act2, mac2Hint, smear, hangingTorso, SCALE_CODE } from './mac2_common';
+import { act2, mac2Hint, smear, hangingTorso } from './mac2_common';
+import { FAMILY } from './chiesa_common';
 /** where Bruno's face is in the real family photo (fractions of the picture), to scratch it out */
 const BRUNO_FACE = [0.59, 0.41]; // third from the left, the one with the moustache
 
@@ -405,9 +406,11 @@ export function createMacelleria(g: Game): Location {
   }
 
   if (A2) {
-    // the cold room stands open; something was dragged out of it, and back
-    doorPivot.rotation.y = 1.15;
-    coldLight.intensity = 2.5;
+    // the cold room: shut, until Lisa's key opens it; something was dragged out of it, and back
+    if (g.flag('m2.cellaOpen')) {
+      doorPivot.rotation.y = 1.15;
+      coldLight.intensity = 2.5;
+    }
     scene.add(smear(1.0, 2.6, 1.7, -1.6, 0.15, 3), smear(0.8, 1.6, -2.6, -1.6, 1.2, 7), smear(1.2, 1.2, 0.4, 0.6, 0.6, 11));
     const writing = textPlane(['DIEGO'], 0.9, 0.3, { bg: 'transparent', fg: '#2a1412', size: 70, px: 96, font: "'Bradley Hand', 'Segoe Print', cursive" });
     writing.position.set(-1.2, 1.75, -D / 2 + 0.012);
@@ -647,63 +650,183 @@ export function createMacelleria(g: Game): Location {
   ];
 
   // ---------------- part two ----------------
-  const unlockLab = async () => {
-    g.deselect();
-    g.take('m2key');
-    g.set('m2.labOpen');
-    g.audio.sfx('unlock');
-    await sleep(300);
-    g.audio.sfx('creak');
-    await g.say('m2.labOpened');
+  // the family apron on its hook, on the right wall: white, starched, the shop's name on the bib
+  const apron = new THREE.Group();
+  const apronTex = canvasTex(256, 384, (c, w, h) => {
+    c.fillStyle = '#e4e0d6';
+    c.fillRect(0, 0, w, h);
+    noise(c, w, h, 3000, 0.08);
+    c.strokeStyle = 'rgba(80,70,60,0.35)';
+    c.lineWidth = 3;
+    c.strokeRect(10, 10, w - 20, h - 20);
+    c.fillStyle = '#2a2622';
+    c.font = "bold 22px 'Times New Roman', serif";
+    c.textAlign = 'center';
+    c.fillText('PREMIATA', w / 2, 70);
+    c.fillText('MACELLERIA', w / 2, 98);
+    c.font = "italic 20px 'Times New Roman', serif";
+    c.fillText(FAMILY, w / 2, 128);
+  });
+  const apronM = new THREE.MeshStandardMaterial({ map: apronTex, roughness: 0.9, side: THREE.DoubleSide });
+  const bib = mesh(new THREE.PlaneGeometry(0.36, 0.5), apronM, 0, -0.25, 0, false);
+  apron.add(bib);
+  const skirt = mesh(new THREE.PlaneGeometry(0.56, 0.6), apronM, 0, -0.75, 0.01, false);
+  apron.add(skirt);
+  apron.add(cyl(0.006, 0.006, 0.4, mat(0xd8d2c4), 0, 0.1, 0, 4).rotateZ(Math.PI / 2));
+  apron.add(cyl(0.02, 0.02, 0.06, mat(0x6a5a3a, { metalness: 0.7 }), 0, 0.04, -0.03, 8).rotateX(Math.PI / 2));
+  apron.position.set(W / 2 - 0.03, 1.85, 0.9);
+  apron.rotation.y = -Math.PI / 2;
+  apron.visible = A2 && !g.flag('m2.apron');
+  scene.add(apron);
+  const hApron = hitBox(0.25, 1.1, 0.7, W / 2 - 0.1, 1.35, 0.9, 'apron');
+  const hExit = hitBox(1.1, 2.2, 0.3, 0, 1.1, D / 2 - 0.15, 'exit');
+  scene.add(hApron, hExit);
+
+  // Bruno waiting between Diego and the street, once Lisa is in his pocket
+  let standoff = false;
+  let brunoZ = 2.3;
+  const placeBrunoAtDoor = () => {
+    brunoZ = 2.3;
+    bruno.visible = true;
+    bruno.position.set(0, 0, brunoZ);
+    bruno.rotation.y = Math.PI;
+    brunoC.setEyes(true);
   };
+  const confrontation = async () => {
+    standoff = true;
+    placeBrunoAtDoor();
+    neonOn = 0.15;
+    g.setFlicker(true, 0.8);
+    await g.view('fromCella', 0);
+    g.audio.rec('growl', { gain: 1.0, rate: 0.8 });
+    await g.say([{ who: 'bruno', key: 'm2.wait1' }, { who: 'diego', key: 'm2.wait2' }, { who: 'bruno', key: 'm2.wait3' }]);
+    // he comes on, a step at a time; the apron is the way out
+    void advance();
+  };
+  let advancing = false;
+  const advance = async () => {
+    if (advancing) return;
+    advancing = true;
+    while (standoff) {
+      await sleep(2300);
+      if (!standoff) break;
+      g.audio.steps(1, 0.5);
+      bruno.userData.moving = true;
+      const z0 = brunoZ;
+      brunoZ -= 0.55;
+      for (let i = 0; i <= 12; i++) {
+        bruno.position.z = z0 + (brunoZ - z0) * (i / 12);
+        await sleep(30);
+      }
+      bruno.userData.moving = false;
+      if (brunoZ < -1.0 && standoff) {
+        // he's on him
+        g.audio.rec('smash', { gain: 1.0 });
+        await g.scare('bruno', 650);
+        await g.ui.fadeOut(300);
+        placeBrunoAtDoor();
+        await g.ui.fadeIn(400);
+        await g.say([{ who: 'diego', key: 'm2.waitAgain' }]);
+      }
+    }
+    advancing = false;
+  };
+  const putOnApron = async () => {
+    standoff = false;
+    g.set('m2.apron');
+    apron.visible = false;
+    g.audio.sfx('sheet');
+    await sleep(500);
+    await g.say([{ who: 'diego', key: 'm2.apron1' }]);
+    // he stops; the eyes go out; the face changes
+    brunoC.setEyes(false);
+    g.setFlicker(false);
+    neonOn = 1;
+    await sleep(600);
+    await g.say([{ who: 'bruno', key: 'm2.apron2' }, { who: 'bruno', key: 'm2.apron3' }]);
+    g.give('shopkey');
+    g.audio.sfx('pickup');
+    await g.say([{ who: 'bruno', key: 'm2.apron4' }]);
+    // he goes back to his counter, and is gone
+    bruno.userData.moving = true;
+    const from = bruno.position.clone();
+    for (let i = 0; i <= 30; i++) {
+      bruno.position.lerpVectors(from, new THREE.Vector3(-0.8, 0, -1.0), i / 30);
+      await sleep(40);
+    }
+    bruno.userData.moving = false;
+    for (let i = 0; i < 6; i++) {
+      bruno.visible = i % 2 === 0;
+      await sleep(120);
+    }
+    bruno.visible = false;
+    g.set('m2.done');
+    g.rebuild('map');
+    await g.say([{ who: 'diego', key: 'm2.apron5' }]);
+  };
+
   const hotspots2: Hotspot[] = [
-    { id: 'counter', obj: hCounter, view: 'counter', tap: async (item) => {
+    { id: 'apron', obj: hApron, when: () => apron.visible, tap: async (item) => {
+      if (item) return g.nope();
+      if (standoff) return putOnApron();
+      return g.say('m2.apronLook');
+    } },
+    { id: 'counter', obj: hCounter, view: 'counter', when: () => !standoff, tap: async (item) => {
       if (item) return g.nope();
       return g.say([{ who: 'diego', key: 'm2.counter1' }, { who: 'diego', key: 'm2.counter2' }]);
     } },
-    { id: 'book', obj: hBook, view: 'book', tap: async (item) => {
+    { id: 'book', obj: hBook, view: 'book', when: () => !standoff, tap: async (item) => {
       if (item) return g.nope();
       g.audio.sfx('paper');
-      const read = await g.readDoc('mac.ledgerTitle', 'm2.ledger');
-      if (read && !g.flag('m2.ledgerUv')) {
-        g.set('m2.ledgerUv');
-        g.note('note.m2.ledger');
-        await g.say('m2.ledgerRead');
+      await g.ui.doc(t('mac.ledgerTitle'), t('mac.ledgerText'));
+    } },
+    { id: 'photo', obj: hPhoto, tap: async (item) => {
+      if (item) return g.nope();
+      // the clue: all of them in aprons, father and son and grandson, in front of the shop
+      return g.say([{ who: 'diego', key: standoff ? 'm2.photoNow1' : 'm2.photo1' }, { who: 'diego', key: standoff ? 'm2.photoNow2' : 'm2.photo2' }]);
+    } },
+    { id: 'cella', obj: hCella, view: 'cella', when: () => !standoff, tap: async (item) => {
+      if (g.flag('m2.cellaOpen')) {
+        if (item) return g.nope();
+        g.audio.steps(3, 0.5, false);
+        return g.go('mac_cella');
       }
-    } },
-    { id: 'scale', obj: hScale, view: 'counter', tap: async (item) => {
+      if (item === 'cellakey') {
+        g.deselect();
+        g.take('cellakey');
+        g.set('m2.cellaOpen');
+        g.audio.sfx('unlock');
+        await sleep(300);
+        g.audio.sfx('creak');
+        coldLight.intensity = 2.5;
+        for (let i = 0; i <= 20; i++) {
+          doorPivot.rotation.y = 1.15 * (i / 20);
+          await sleep(30);
+        }
+        await g.say('m2.cellaOpened');
+        g.audio.steps(3, 0.5, false);
+        return g.go('mac_cella');
+      }
       if (item) return g.nope();
-      if (g.flag('m2.key')) return g.say('m2.scaleEmpty');
-      if (!g.flag('m2.ledgerUv')) return g.say('m2.scale');
-      const ok = await g.ui.keypad(t('m2.scaleTitle'), 2, (c) => c === SCALE_CODE, () => g.audio.sfx('tick'));
-      if (!ok) return;
-      g.audio.sfx('drawer');
-      g.set('m2.key');
-      g.give('m2key');
-      await g.say('m2.scaleOpen');
+      return g.say('m2.cellaLocked');
     } },
-    { id: 'photo', obj: hPhoto, view: 'photo', tap: async (item) => {
-      if (item) return g.nope();
-      return g.say([{ who: 'diego', key: 'm2.photo1' }, { who: 'diego', key: 'm2.photo2' }]);
-    } },
-    { id: 'cella', obj: hCella, view: 'cella', tap: async (item) => {
-      if (item) return g.nope();
-      g.audio.steps(3, 0.5, false);
-      return g.go('mac_cella');
-    } },
-    { id: 'hooks', obj: hHooks, tap: async (item) => {
+    { id: 'hooks', obj: hHooks, lowPriority: true, when: () => !standoff, tap: async (item) => {
       if (item) return g.nope();
       return g.say('m2.hooks');
     } },
-    { id: 'stairs', exit: () => !!g.flag('m2.labOpen'), obj: hStairs, tap: async (item) => {
-      if (g.flag('m2.labOpen')) {
-        if (item) return g.nope();
-        g.audio.steps(3, 0.5, false);
-        return g.go('mac_retro');
-      }
-      if (item === 'm2key') return unlockLab();
+    { id: 'stairs', obj: hStairs, lowPriority: true, when: () => !standoff, tap: async (item) => {
       if (item) return g.nope();
-      return g.say('m2.labLocked');
+      return g.say('m2.stairs');
+    } },
+    { id: 'exit', obj: hExit, exit: () => !standoff, tap: async (item) => {
+      if (standoff) return g.say('m2.blocked');
+      if (item) return g.nope();
+      if (g.flag('m2.done') && !g.flag('m2.locked')) {
+        // out into the street, with the keys of the shop
+        g.audio.sfx('creak');
+        return g.go('mac_fuori');
+      }
+      return g.go('map');
     } },
   ];
 
@@ -720,7 +843,7 @@ export function createMacelleria(g: Game): Location {
     scene,
     drone: 'macelleria',
     startView: 'main',
-    next: A2 ? ['mac_retro', 'mac_cella'] : [],
+    next: A2 ? ['mac_cella', 'mac_fuori'] : [],
     views: {
       main: { pos: [0, 1.6, 2.4], look: [-0.4, 1.2, -3], yaw: 40, pitch: 14 },
       counter: { pos: [-0.8, 1.75, 0.55], look: [-0.8, 0.85, -0.85], parent: 'main', yaw: 30, pitch: 10 },
@@ -728,9 +851,12 @@ export function createMacelleria(g: Game): Location {
       photo: { pos: [-2.55, 1.66, 0.6], look: [-3.5, 1.66, 0.6], parent: 'main', yaw: 15, pitch: 8, fov: 50 },
       cella: { pos: [1.0, 1.6, 0.6], look: [1.9, 1.25, -3], parent: 'main', yaw: 15, pitch: 8 },
       lisa: { pos: [-1.0, 1.5, 0.6], look: [-2.75, 1.25, -1.75], parent: 'main', yaw: 10, pitch: 6 },
+      // coming out of the cold room, looking towards the street door
+      fromCella: { pos: [cellaX - 0.4, 1.62, -2.1], look: [0, 1.3, D / 2], yaw: 70, pitch: 16, fov: 64 },
     },
     hotspots: A2 ? hotspots2 : hotspots,
-    canLeave: () => !g.busy,
+    canLeave: () => !g.busy && !standoff,
+    exitTo: A2 && g.flag('m2.done') && !g.flag('m2.locked') ? 'mac_fuori' : undefined,
     update: (dt, time) => {
       if (rat) {
         ratNext -= dt;
@@ -765,6 +891,13 @@ export function createMacelleria(g: Game): Location {
     enter: async () => {
       g.audio.buzz(true);
       if (A2) {
+        apron.visible = !g.flag('m2.apron');
+        if (g.flag('m2.remains') && !g.flag('m2.done')) {
+          // back from the cold room with her: he is waiting
+          await sleep(400);
+          await confrontation();
+          return;
+        }
         if (!g.flag('m2.entered')) {
           g.set('m2.entered');
           await sleep(500);
@@ -795,7 +928,10 @@ export function createMacelleria(g: Game): Location {
         ]);
       }
     },
-    leave: () => g.audio.buzz(false),
+    leave: () => {
+      g.audio.buzz(false);
+      standoff = false;
+    },
     hint: () => (A2 ? mac2Hint(g) : 'hint.macelleria'),
     dark: () => true,
     debug: { bruno: brunoC, lisa: lisaC, door: doorPivot, coldLight, setLisa: (v: number) => (lisaTarget = v) },

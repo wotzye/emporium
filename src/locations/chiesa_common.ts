@@ -149,6 +149,7 @@ export function lisaGhostAt(scene: THREE.Scene, x: number, y: number, z: number,
 
 /** one hint chain for the whole church */
 export function churchHint(g: Game): string {
+  if (g.flag('m2.done') && !g.flag('m2.rest')) return 'hint.ch.home';
   if (g.flag('ch.done')) return 'hint.ch.leave';
   if (!g.flag('ch.hymn')) return 'hint.ch.hymn';
   if (!g.flag('ch.tower')) return 'hint.ch.towerDoor';

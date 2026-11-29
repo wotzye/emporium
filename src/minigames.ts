@@ -369,3 +369,76 @@ export function bookPile(ui: UI, title: string, text: string, titles: string[], 
     });
   });
 }
+
+// ---------------------------------------------------------------- 5. holding your breath
+/**
+ * Hidden, while Bruno searches the cold room: hold the button to hold your breath when he is
+ * close (the eye opens), let go to breathe when he moves away. Breath runs out; if you gasp or
+ * breathe while he is near, he hears you. `danger()` (0..1) and `over()` come from the scene.
+ * Not a modal: the room stays visible behind it.
+ */
+export function holdBreath(o: { danger: () => number; over: () => boolean; lungs?: number; labels: { hold: string; near: string; far: string; out: string } }): Promise<boolean> {
+  return new Promise((res) => {
+    const box = el('div', 'mg-breath');
+    const eye = el('div', 'mg-eye');
+    const status = el('div', 'mg-bstatus');
+    const bar = el('div', 'mg-bbar');
+    const fill = el('i');
+    bar.append(fill);
+    const btn = el('button', 'mg-bbtn', o.labels.hold);
+    box.append(eye, status, bar, btn);
+    document.body.append(box);
+    let holding = false, breath = 1, done = false, gaspT = 0, exposed = 0;
+    const lungs = o.lungs ?? 3.6;
+    const down = (e: Event) => { e.preventDefault(); if (gaspT <= 0) holding = true; };
+    const up = () => (holding = false);
+    btn.addEventListener('pointerdown', down);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    const kd = (e: KeyboardEvent) => { if (e.code === 'Space') down(e); };
+    const ku = (e: KeyboardEvent) => { if (e.code === 'Space') up(); };
+    window.addEventListener('keydown', kd);
+    window.addEventListener('keyup', ku);
+    let last = performance.now();
+    const finish = (ok: boolean) => {
+      if (done) return;
+      done = true;
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      window.removeEventListener('keydown', kd);
+      window.removeEventListener('keyup', ku);
+      box.classList.add(ok ? 'ok' : 'caught');
+      setTimeout(() => box.remove(), 500);
+      res(ok);
+    };
+    const tick = () => {
+      if (done) return;
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const d = o.danger();
+      if (gaspT > 0) gaspT -= dt;
+      if (holding) {
+        breath -= dt / lungs;
+        if (breath <= 0) {
+          // can't hold it any more: a gasp
+          breath = 0;
+          holding = false;
+          gaspT = 0.8;
+          status.textContent = o.labels.out;
+        }
+      } else breath = Math.min(1, breath + dt * 0.45);
+      // breathing while he's close: a moment's grace, then he hears it
+      exposed = !holding && d > 0.6 ? exposed + dt : 0;
+      if (exposed > 0.45) return finish(false);
+      fill.style.width = `${breath * 100}%`;
+      box.classList.toggle('hold', holding);
+      eye.style.setProperty('--open', String(Math.min(1, d * 1.2)));
+      if (gaspT <= 0) status.textContent = d > 0.45 ? o.labels.near : o.labels.far;
+      box.classList.toggle('near', d > 0.45);
+      if (o.over()) return finish(true);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}

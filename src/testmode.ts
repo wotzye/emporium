@@ -20,6 +20,7 @@ const VG_D2: Flags = { ...VG_D1, 'vg.vg': true, 'vg.crowd': true, 'vg.d1b': true
 const VG_D3: Flags = { ...VG_D2, 'vg.ballo': true, 'vg.invite': true, 'vg.outfit': 'tux,shirtwhite,bowblack,patent', 'vg.d2': true, 'vg.balloDressed': true, 'vg.d2b': true };
 const VG_D4: Flags = { ...VG_D3, 'vg.caneIn': true, 'vg.dogStep': 4, 'vg.boxOpen': true, 'vg.d3': true, 'vg.d3b': true };
 
+const M2: Flags = { ...VG_D4, 'vg.cellaOpen': true, 'vg.cellaKey': true, 'vg.d4': true };
 export const POINTS: Point[] = [
   { label: 'Mappa, dopo la macelleria (tutte le botteghe)', go: 'map', flags: BASE },
   { label: "Lo Specchio d'Argento (barbiere)", go: 'barbiere', flags: BASE },
@@ -36,7 +37,13 @@ export const POINTS: Point[] = [
   { label: 'Sogno 2: il gran ballo (nudo)', go: 'vg_ballo', flags: VG_D2 },
   { label: 'Sogno 3: il cane che dorme', go: 'vg_cane', flags: VG_D3 },
   { label: 'Sogno 4: la cella di Lisa', go: 'vg_cella', flags: VG_D4 },
-  { label: 'Dopo i sogni: chiave della cella (macelleria parte 2)', go: 'vg_vicolo', flags: { ...VG_D4, 'vg.cellaOpen': true, 'vg.cellaKey': true, 'vg.d4': true }, items: ['cellakey'] },
+  { label: 'Dopo i sogni: risveglio nel vicolo, chiave della cella', go: 'vg_vicolo', flags: M2, items: ['cellakey'] },
+  { label: 'Macelleria parte 2: entrare (aprire la cella)', go: 'macelleria', flags: { ...M2, 'vg.woke': true, 'm2.entered': true }, items: ['cellakey'] },
+  { label: 'Cella: arriva Bruno (nascondersi)', go: 'mac_cella', flags: { ...M2, 'vg.woke': true, 'm2.entered': true, 'm2.cellaOpen': true, 'm2.cellaEntered': true } },
+  { label: 'Cella: Bruno è andato via (scongelare)', go: 'mac_cella', flags: { ...M2, 'vg.woke': true, 'm2.entered': true, 'm2.cellaOpen': true, 'm2.cellaEntered': true, 'm2.bruno': true } },
+  { label: 'Macelleria: Bruno ti aspetta (grembiule)', go: 'macelleria', flags: { ...M2, 'vg.woke': true, 'm2.entered': true, 'm2.cellaOpen': true, 'm2.cellaEntered': true, 'm2.bruno': true, 'm2.thermo': true, 'm2.thawed': true, 'm2.remains': true }, items: ['lisaremains'] },
+  { label: 'In strada: chiudere la bottega', go: 'mac_fuori', flags: { ...M2, 'vg.woke': true, 'm2.entered': true, 'm2.cellaOpen': true, 'm2.bruno': true, 'm2.thermo': true, 'm2.thawed': true, 'm2.remains': true, 'm2.apron': true, 'm2.done': true }, items: ['lisaremains', 'shopkey'] },
+  { label: 'Cripta: riportare Lisa nella sua tomba', go: 'chiesa_cripta', flags: { ...M2, 'vg.woke': true, 'm2.cellaOpen': true, 'm2.bruno': true, 'm2.remains': true, 'm2.apron': true, 'm2.done': true, 'm2.outside': true, 'm2.locked': true, 'ch.cryptEntered': true }, items: ['lisaremains'] },
 ];
 
 /** the list, in the game's own modal; resolves when a point has been loaded (false if closed) */

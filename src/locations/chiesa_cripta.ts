@@ -57,11 +57,15 @@ export function createChiesaCripta(g: Game): Location {
     }, { age: 0.15, border: false });
     return mesh(new THREE.PlaneGeometry(0.22, 0.31), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.1 }), 0, 0, 0, false);
   };
+  let lisaSlab: THREE.Group | null = null;
+  let lisaHole: THREE.Mesh | null = null;
   NICHES.forEach((n, i) => {
     const p = nichePos(i);
     if (n.open) {
       // a dark empty hole, the slab leaning against the wall below it, the name and photo already on it
-      scene.add(mesh(new THREE.PlaneGeometry(nW - 0.08, nH - 0.1), new THREE.MeshBasicMaterial({ color: 0x030303 }), p.x, p.y, wallZ + 0.085, false));
+      const hole = mesh(new THREE.PlaneGeometry(nW - 0.08, nH - 0.1), new THREE.MeshBasicMaterial({ color: 0x030303 }), p.x, p.y, wallZ + 0.085, false);
+      scene.add(hole);
+      if (i === 6) lisaHole = hole;
       const slab = new THREE.Group();
       slab.add(textPlane(['', '', '', n.lines[0]], nW - 0.1, nH - 0.14, { bg: '#c8c2b6', fg: '#2a2620', size: 30, px: 200, lineH: 1.1 }));
       const ph = portrait(n.photo);
@@ -71,6 +75,14 @@ export function createChiesaCripta(g: Game): Location {
       slab.position.set(p.x + 0.05, 0.3, wallZ + 0.3);
       slab.rotation.set(-0.25, 0.1 * (i === 6 ? 1 : -1), 0);
       scene.add(slab);
+      if (i === 6) {
+        lisaSlab = slab;
+        // already back home: the slab is in place
+        if (g.flag('m2.rest')) {
+          slab.position.set(p.x, p.y, wallZ + 0.1);
+          slab.rotation.set(0, 0, 0);
+        }
+      }
       return;
     }
     const plate = textPlane(['✝', ...n.lines], 0.42, nH - 0.14, { bg: '#d6d0c4', fg: '#2a2620', size: 22, px: 200, lineH: 1.25 });
@@ -146,6 +158,36 @@ export function createChiesaCripta(g: Game): Location {
   };
   const panels = [0, 1, 2, 3, 4].map((i) => ({ text: t('mem.diego.' + (i + 1)), draw: photoOr('mem_diego_' + (i + 1), draw(i)) }));
 
+  // Lisa comes home: her remains into her niche, the slab closed over her
+  const bringHome = async () => {
+    g.deselect();
+    g.take('lisaremains');
+    g.audio.sfx('sheet');
+    await g.say([{ who: 'diego', key: 'ch.home1' }]);
+    const p = nichePos(6);
+    if (lisaHole) (lisaHole.material as THREE.MeshBasicMaterial).color.set(0x1a1814);
+    if (lisaSlab) {
+      const from = lisaSlab.position.clone();
+      const r0 = lisaSlab.rotation.clone();
+      g.audio.sfx('scrape');
+      for (let k = 0; k <= 30; k++) {
+        const f = k / 30;
+        lisaSlab.position.set(from.x + (p.x - from.x) * f, from.y + (p.y - from.y) * f, from.z + (wallZ + 0.1 - from.z) * f);
+        lisaSlab.rotation.set(r0.x * (1 - f), r0.y * (1 - f), 0);
+        await sleep(45);
+      }
+      g.audio.sfx('thud');
+    }
+    g.set('m2.rest');
+    await sleep(600);
+    g.audio.rec('ghostwhisper', { gain: 0.6 });
+    await lisa.appear();
+    await g.say([{ who: 'lisa', key: 'ch.home2' }, { who: 'diego', key: 'ch.home3' }, { who: 'lisa', key: 'ch.home4' }]);
+    await lisa.vanish();
+    await g.say([{ who: 'diego', key: 'ch.home5' }]);
+    g.rebuild('map');
+  };
+
   const hotspots: Hotspot[] = [
     { id: 'diary', obj: hDiary, view: 'table', tap: async (item) => {
       if (item) return g.nope();
@@ -173,6 +215,8 @@ export function createChiesaCripta(g: Game): Location {
       obj: hb,
       view: 'wall',
       tap: async (item) => {
+        if (i === 6 && item === 'lisaremains') return bringHome();
+        if (i === 6 && g.flag('m2.rest')) return item ? g.nope() : say('ch.nicheLisaRest');
         if (item) return g.nope();
         return say('ch.niche' + i);
       },

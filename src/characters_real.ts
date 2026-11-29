@@ -907,6 +907,8 @@ export function realGuest(o: { female: boolean; cloth: string; hair?: string; ha
     g.updateMatrixWorld(true);
     b.Head.attach(hat);
   }
+  // on a phone the crowd casts no shadows: every body would be drawn again for each light
+  if (matchMedia('(pointer: coarse)').matches) g.traverse((o) => (o.castShadow = false));
   const look = makeLook(b.Head, g, 0.9, 0.35);
   let stare = 0;
   let baseY: number | null = null;

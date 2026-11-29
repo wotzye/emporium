@@ -3,7 +3,7 @@ import { Game, Location, Hotspot } from '../game';
 import { rbox, mesh, mat, hitBox, dust, canvasTex, noise, woodMaterial, cyl, textPlane, drapedSheet } from '../builders';
 import { prop } from '../models';
 import { t } from '../i18n';
-import { sleep, stackedStone, flagstones, suitcase, vgHint } from './vg_common';
+import { sleep, stackedStone, flagstones, suitcase, vgHint, arrived } from './vg_common';
 
 /**
  * The alley of the Dream Suitcase, the way it really is: a corner of stacked stone, a peeling door
@@ -180,10 +180,11 @@ export function createVgVicolo(g: Game): Location {
     await sleep(20);
     d.style.opacity = '1';
     await sleep(850);
-    await g.go('vg_vetrina', false);
+    const going = g.go('vg_vetrina', false);
+    await arrived(g, 'vg_vetrina');
     d.style.opacity = '0';
-    await sleep(900);
-    d.remove();
+    setTimeout(() => d.remove(), 900);
+    await going;
   };
 
   const hotspots: Hotspot[] = [

@@ -227,6 +227,7 @@ export function photoDog(): ReturnType<typeof sleepingDog> | null {
   if (!o) return null;
   o.traverse((n) => {
     const m = n as THREE.Mesh;
+    n.userData.noPick = true;
     if (m.isMesh) m.material = (m.material as THREE.Material).clone();
   });
   o.updateMatrixWorld(true);

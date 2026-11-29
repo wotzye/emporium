@@ -326,7 +326,7 @@ export function createMap(g: Game): Location {
     }
     if (b.id === 'chiesa') {
       const cp = new THREE.Vector3(0, b.h + 1.2, b.d / 2).applyAxisAngle(new THREE.Vector3(0, 1, 0), b.rot).add(new THREE.Vector3(b.x, 0, b.z));
-      label(t('label.chiesa'), cp.x, cp.y, cp.z, churchOpen(g) && !g.flag('ch.done'), 'chiesa');
+      label(t('label.chiesa'), cp.x, cp.y, cp.z, churchOpen(g) && (!g.flag('ch.done') || (!!g.flag('m2.done') && !g.flag('m2.rest'))), 'chiesa');
       const hc = hitBox(b.w + 0.4, b.h + 0.4, b.d + 0.4, 0, b.h / 2, 0, 'chiesa');
       grp.add(hc);
       hotspots.push({
@@ -590,7 +590,7 @@ export function createMap(g: Game): Location {
         g.set('vg.call');
         await g.ui.cards(['vgcard.1', 'vgcard.2']);
       }
-      if (g.flag('m2.done') && !g.flag('demoEnd2')) {
+      if (g.flag('m2.rest') && !g.flag('demoEnd2')) {
         g.set('demoEnd2');
         await g.ui.cards(['end2.1', 'end2.2']);
       }
@@ -618,7 +618,8 @@ export function createMap(g: Game): Location {
       if (g.flag('ch.done') && !g.flag('vg.cellaKey')) return 'hint.map.vicolo';
       if (g.flag('vg.cellaKey') && !g.flag('m2.done')) return 'hint.map.butcher2';
       if (g.flag('finale')) return 'hint.map.end';
-      if (g.flag('m2.done')) return 'hint.map.valigia';
+      if (g.flag('m2.done') && !g.flag('m2.rest')) return 'hint.map.crypt';
+      if (g.flag('m2.rest')) return 'hint.map.valigia';
       return 'hint.map.done';
     },
   };

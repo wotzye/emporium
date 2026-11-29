@@ -39,12 +39,11 @@ import { createOraTorre } from './locations/ora_torre';
 import { preloadModels } from './models';
 import { photoOr } from './photos';
 import { createBarbiereCantina } from './locations/barbiere_cantina';
-import { createMacRetro } from './locations/mac_retro';
 import { createMacCella } from './locations/mac_cella';
-import { createMacCantina } from './locations/mac_cantina';
 import { createValigiaBottega } from './locations/valigia_bottega';
 import { createValigiaSogno } from './locations/valigia_sogno';
 import { TEST_MODE, testMenu } from './testmode';
+import { createMacFuori } from './locations/mac_fuori';
 import { createVgVicolo } from './locations/vg_vicolo';
 import { createVgVetrina } from './locations/vg_vetrina';
 import { createVgStazione } from './locations/vg_stazione';
@@ -58,9 +57,8 @@ const game = new Game(root);
 game.register('map', createMap);
 game.register('emporio', createEmporio);
 game.register('macelleria', createMacelleria);
-game.register('mac_retro', createMacRetro);
+game.register('mac_fuori', createMacFuori);
 game.register('mac_cella', createMacCella);
-game.register('mac_cantina', createMacCantina);
 game.register('valigia_bottega', createValigiaBottega);
 game.register('valigia_sogno', createValigiaSogno);
 game.register('vg_vicolo', createVgVicolo);
@@ -126,7 +124,7 @@ game.engine.renderer.domElement.addEventListener('webglcontextlost', (e) => {
 });
 
 /** shown in a corner of the title screen, so you can tell which version the phone is running */
-const VERSION = 'v0.29.4';
+const VERSION = 'v0.30';
 
 /** EmporiumEscape presents: the logo out of the dark, a bell, then the title */
 function splash(): Promise<void> {

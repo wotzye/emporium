@@ -360,12 +360,13 @@ export function dress(root: THREE.Object3D, d: Dress) {
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, faceU);
       sh.uniforms.clothCol = { value: cloth };
+      sh.uniforms.uPuff = { value: (d.puff ?? 0.012) / root.scale.x };
       sh.uniforms.skinTint = { value: tint };
       sh.uniforms.clothRough = { value: d.clothRough ?? 0.9 };
       sh.uniforms.pat = { value: pat };
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float skinMask;\nvarying float vSkin;\nvarying vec3 vObjPos;')
-        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSkin = skinMask;\nvObjPos = position;\ntransformed += normal * ${(d.puff ?? 0.012).toFixed(4)} / ${root.scale.x.toFixed(4)} * (1.0 - skinMask);`);
+        .replace('#include <common>', '#include <common>\nattribute float skinMask;\nuniform float uPuff;\nvarying float vSkin;\nvarying vec3 vObjPos;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSkin = skinMask;\nvObjPos = position;\ntransformed += normal * uPuff * (1.0 - skinMask);`);
       sh.fragmentShader = sh.fragmentShader
         .replace(
           '#include <common>',
@@ -384,7 +385,8 @@ export function dress(root: THREE.Object3D, d: Dress) {
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(nonPerturbedNormal, normal, vSkin * 0.9 + 0.1));')
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(clothRough, roughnessFactor, vSkin);');
     };
-    m.customProgramCacheKey = () => 'dress' + (pat ? 'p' : '') + cloth.getHexString() + (d.puff ?? 0.012);
+    // colour and puff are uniforms: one shader for every dressed body (each new key was a compile)
+    m.customProgramCacheKey = () => 'dress' + (pat ? 'p' : '');
     sm.material = m;
   });
 }
@@ -565,12 +567,13 @@ export function prop(id: ModelId, o: { height?: number; width?: number; turn?: n
 
 function greyOut(mt: THREE.Material, bright: number) {
   mt.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace(
-      '#include <map_fragment>',
-      `#include <map_fragment>\n  diffuseColor.rgb = vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * ${bright.toFixed(3)} * vec3(1.0, 0.97, 0.93);`,
-    );
+    sh.uniforms.uGrey = { value: bright };
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uGrey;')
+      .replace('#include <map_fragment>', `#include <map_fragment>\n  diffuseColor.rgb = vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * uGrey * vec3(1.0, 0.97, 0.93);`);
   };
-  mt.customProgramCacheKey = () => 'grey' + bright;
+  // the brightness is a uniform: one program per kind of material, not one per value
+  mt.customProgramCacheKey = () => 'grey';
   mt.needsUpdate = true;
 }
 

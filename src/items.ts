@@ -127,6 +127,14 @@ export const ITEMS: Record<string, ItemDef> = {
     id: 'cellakey',
     svg: s('<rect x="5" y="13" width="12" height="14" rx="2"/><circle cx="11" cy="20" r="2.5"/><path d="M17 20 H35 M31 20 v6 M27 20 v4 M23 20 v5"/><path d="M8 9 l3 -3 l3 3 M11 6 v4" opacity=".6"/>'),
   },
+  lisaremains: {
+    id: 'lisaremains',
+    svg: s('<path d="M8 26 Q8 16 20 15 Q32 16 32 26 Q32 32 20 32 Q8 32 8 26 Z"/><path d="M12 22 Q16 25 20 22 Q24 25 28 22 M14 28 Q20 30 26 28"/><path d="M27 16 l4 -4 M29 18 l5 -2"/>'),
+  },
+  shopkey: {
+    id: 'shopkey',
+    svg: s('<circle cx="10" cy="20" r="6"/><circle cx="10" cy="20" r="2"/><path d="M16 20 H35 M31 20 v6 M27 20 v4"/><path d="M6 10 h8 v4 h-8z" opacity=".6"/>'),
+  },
   pnote: {
     id: 'pnote',
     svg: s('<path d="M9 13 H31 V29 H9 Z"/><path d="M13 18 H27 M13 22 H24"/><path d="M30 9 l4 -4"/>'),

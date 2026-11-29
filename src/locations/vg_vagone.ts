@@ -172,7 +172,9 @@ export function createVgVagone(g: Game): Location {
       { female: true, cloth: '#3a2a2a', hat: 'cloche' as const, hatColor: 0x2a2020 }, { female: false, cloth: '#2a2a2a' }, { female: false, cloth: '#3a3a30', hat: 'fedora' as const },
       { female: true, cloth: '#2a3a3a' }, { female: false, cloth: '#1e1e22' }, { female: true, cloth: '#4a3a2a', hat: 'cloche' as const }, { female: false, cloth: '#3a2e24', hat: 'fedora' as const }, { female: true, cloth: '#2a2a3a' },
     ];
+    const phone = matchMedia('(pointer: coarse)').matches;
     SEATS.forEach(([x, z, fwd], i) => {
+      if (phone && i % 2) return;
       const p = realGuest({ ...sl[i], sit: true, lean: i % 3 === 0 ? 0.12 : 0 });
       p.group.traverse((o) => (o.userData.noPick = true));
       p.group.position.set(x + (i % 2 ? 0.16 : -0.16), 0.55 - p.pelvisY, z + (fwd ? -0.12 : 0.12));

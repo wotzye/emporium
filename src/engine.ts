@@ -448,7 +448,19 @@ export class Engine {
   }
   hitsAt(x: number, y: number) {
     this.raycaster.setFromCamera(this.ndc(x, y), this.camera);
-    const hits = this.raycaster.intersectObjects(this.scene.children, true).filter((h) => !h.object.userData.noPick && isVisibleChain(h.object));
+    // only what can be tapped or can hide something: skinned bodies (raycasting them skins every
+    // vertex on the CPU: seconds on a phone with a roomful of people), particles and anything
+    // marked noPick are left out of the test altogether
+    const list: THREE.Object3D[] = [];
+    const collect = (o: THREE.Object3D) => {
+      if (o.userData.noPick) return;
+      if (!o.visible && !o.userData.hit) return;
+      const sk = (o as THREE.SkinnedMesh).isSkinnedMesh, pts = (o as THREE.Points).isPoints;
+      if (!sk && !pts && ((o as THREE.Mesh).isMesh || (o as THREE.Sprite).isSprite)) list.push(o);
+      for (const c of o.children) collect(c);
+    };
+    for (const c of this.scene.children) collect(c);
+    const hits = this.raycaster.intersectObjects(list, false).filter((h) => isVisibleChain(h.object));
     // labels (sprites) are drawn on top of everything, so they also win the tap
     hits.sort((a, b) => Number((b.object as THREE.Sprite).isSprite === true) - Number((a.object as THREE.Sprite).isSprite === true) || a.distance - b.distance);
     return hits;

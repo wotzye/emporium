@@ -256,6 +256,9 @@ export class Game {
       ['shovel', ['ch.dug']],
       ['cemkey', ['ch.done']],
       ['suitcasekey', ['vg.in']],
+      ['cellakey', ['m2.cellaOpen']],
+      ['shopkey', ['m2.locked']],
+      ['ribbon', ['vg.cellaKey']], ['matches', ['vg.cellaKey']], ['salt', ['vg.cellaKey']], ['m2key', ['vg.cellaKey']], ['cellarkey', ['vg.cellaKey']],
     ];
     const before = this.save.inventory.length;
     this.save.inventory = this.save.inventory.filter((it) => !done.some(([id, fl]) => id === it && fl.some((f) => this.flag(f))));

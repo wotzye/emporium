@@ -116,11 +116,20 @@ export async function dive(g: Game, target: string) {
   await sleep(30);
   d.style.opacity = '1';
   await sleep(950);
-  await g.go(target, false);
+  // lift the white as soon as the new room is on screen, not after its opening lines
+  // (those would otherwise be said, and tapped away, behind the white)
+  const going = g.go(target, false);
+  await arrived(g, target);
   d.style.transition = 'opacity 1.2s ease-out';
   d.style.opacity = '0';
-  await sleep(1300);
-  d.remove();
+  setTimeout(() => d.remove(), 1300);
+  await going;
+}
+
+/** resolves once the game has switched to that room (before its enter() has finished) */
+export async function arrived(g: Game, target: string) {
+  for (let i = 0; i < 600 && g.loc?.id !== target; i++) await sleep(50);
+  await sleep(150);
 }
 
 /** a little picture for a luggage tag or a thought bubble */

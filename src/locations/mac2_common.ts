@@ -4,10 +4,11 @@ import { canvasTex, noise, mesh, tileMaterial, plasterMaterial } from '../builde
 import { prop } from '../models';
 
 /**
- * The butcher's, second time. After the crypt Diego remembers the 24th of October, and the
- * shop lets him back in: what is left of Bruno is still there, and it won't rest until his
- * son calls him back. Rooms: the shop (corrupted), the curing room behind it, the cold room
- * where Lisa hid Diego, and the cellar where Bruno made his deal.
+ * The butcher's, second time. With the cold room key Lisa gave him in the dream, Diego goes
+ * back for her: her remains are frozen in there. Bruno comes; Diego hides; then thaws her free,
+ * and finds his father waiting in the shop. The apron, the words a father wanted to hear, the
+ * keys; he locks the shop himself and takes Lisa to the family crypt. Rooms: the shop, the cold
+ * room, and the street in front of the shop.
  */
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -15,8 +16,6 @@ export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const act2 = (g: Game) => !!g.flag('vg.cellaKey');
 export const brunoFreed = (g: Game) => !!g.flag('m2.done');
 
-/** the weight of the last delivery, written in the ledger: the scale gives up the key at 3.7 kg */
-export const SCALE_CODE = '37';
 
 export const butcherTiles = (w: number, h: number) =>
   tileMaterial({ a: '#d9d6cf', b: '#cdc9c1', n: 10, repeat: [w / 1.6, h / 1.6], grout: '#5c5952', grime: 1, rough: 0.25, checker: false });
@@ -90,14 +89,12 @@ export function hangingTorso(height = 0.95) {
 
 /** one hint chain for all of part two */
 export function mac2Hint(g: Game): string {
-  if (!g.flag('m2.key') && !g.flag('m2.labOpen')) return g.flag('m2.ledgerUv') ? 'hint.m2.scale' : 'hint.m2.ledger';
-  if (!g.flag('m2.labOpen')) return 'hint.m2.labDoor';
-  if (!g.flag('m2.cellarKey')) return g.flag('m2.grinderUv') ? 'hint.m2.grinder' : 'hint.m2.labUv';
-  if (!g.flag('m2.cellarOpen')) return 'hint.m2.trapdoor';
-  if (!g.flag('m2.ritualRead')) return 'hint.m2.ritualUv';
-  if (!g.flag('m2.salt')) return g.has('salt') ? 'hint.m2.saltUse' : 'hint.m2.salt';
-  if (!g.flag('m2.candles')) return g.has('matches') ? 'hint.m2.matchesUse' : 'hint.m2.matches';
-  if (!g.flag('m2.ribbon')) return g.has('ribbon') ? 'hint.m2.ribbonUse' : 'hint.m2.ribbon';
-  if (!g.flag('m2.done')) return 'hint.m2.call';
-  return 'hint.m2.leave';
+  if (!g.flag('m2.cellaOpen')) return 'hint.m2.cella';
+  if (!g.flag('m2.bruno')) return 'hint.m2.ice';
+  if (!g.flag('m2.thermo')) return 'hint.m2.thermo';
+  if (!g.flag('m2.thawed')) return 'hint.m2.rub';
+  if (!g.flag('m2.remains')) return 'hint.m2.take';
+  if (!g.flag('m2.done')) return 'hint.m2.apron';
+  if (!g.flag('m2.locked')) return 'hint.m2.lock';
+  return 'hint.m2.crypt';
 }

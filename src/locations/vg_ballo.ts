@@ -173,8 +173,9 @@ export function createVgBallo(g: Game): Location {
   const watchers: Guest[] = [];
   // a full hall: how many depends on the graphics setting (each guest is a whole skinned body)
   const q = g.save.settings.quality;
-  const NP = q === 'high' ? 10 : q === 'low' ? 5 : 8;
-  const NW = q === 'high' ? 8 : q === 'low' ? 3 : 6;
+  const phone = matchMedia('(pointer: coarse)').matches;
+  const NP = phone ? (q === 'high' ? 6 : 4) : q === 'high' ? 10 : q === 'low' ? 5 : 8;
+  const NW = phone ? (q === 'high' ? 3 : 2) : q === 'high' ? 8 : q === 'low' ? 3 : 6;
   const MEN = ['#111111', '#1a1a24', '#141414', '#22201c', '#0e0e10'];
   const GOWNS = ['#6a1a2a', '#1a3a5a', '#c8b88a', '#2a4a2a', '#5a2a5a', '#d8d0c0', '#3a2a1a', '#7a6a8a', '#1a1a1a', '#8a3a3a'];
   const HAIR = [0x2a2622, 0x6a4a2a, 0x1a1412, 0x8a6a4a, 0xb8a888];
@@ -309,7 +310,8 @@ export function createVgBallo(g: Game): Location {
     enter: async () => {
       sync();
       stopMusic = g.audio.waltz({ gain: 0.4 });
-      if (!g.flag('vg.ballo')) {
+      if (!g.flag('vg.outfit') && !g.flag('vg.d2')) {
+        // naked: he says it every time he walks in like that
         g.set('vg.ballo');
         await sleep(600);
         await g.say([{ who: 'diego', key: 'vg.naked1' }, { who: 'diego', key: 'vg.naked2' }]);
