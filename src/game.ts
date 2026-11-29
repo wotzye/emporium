@@ -247,6 +247,24 @@ export class Game {
     this.ui.toast(t('ui.got', { item: t(`item.${item}`) }));
     this.persist();
   }
+  /** things that have done their job leave the pockets (also tidies saves from older versions) */
+  retireItems() {
+    const done: [string, string[]][] = [
+      ['stetho', ['o.stethOn', 'placedWatch']],
+      ['mweight', ['o.mweightOn']],
+      ['pnote', ['ch.done']],
+      ['shovel', ['ch.dug']],
+      ['cemkey', ['ch.done']],
+      ['suitcasekey', ['vg.in']],
+    ];
+    const before = this.save.inventory.length;
+    this.save.inventory = this.save.inventory.filter((it) => !done.some(([id, fl]) => id === it && fl.some((f) => this.flag(f))));
+    if (this.save.inventory.length !== before) {
+      if (this.selected && !this.save.inventory.includes(this.selected)) this.selected = null;
+      this.ui.renderInventory(this.save.inventory, this.selected);
+      this.persist();
+    }
+  }
   take(item: string) {
     this.save.inventory = this.save.inventory.filter((i) => i !== item);
     if (this.selected === item) this.selected = null;
@@ -390,6 +408,7 @@ export class Game {
       this.engine.disposeScene(sc, alive);
     }
     this.loc = L;
+    this.retireItems();
     this.applySettings();
     this.save.location = id;
     this.persist();

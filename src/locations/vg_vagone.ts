@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Game, Location, Hotspot } from '../game';
-import { rbox, mesh, mat, hitBox, canvasTex, noise, woodMaterial, cyl } from '../builders';
+import { rbox, mesh, mat, hitBox, canvasTex, noise, woodMaterial, cyl, figure } from '../builders';
 import { realCharacters, realGuest } from '../characters_real';
 import { t } from '../i18n';
 import { aisle } from '../minigames';
@@ -141,12 +141,13 @@ export function createVgVagone(g: Game): Location {
   // ---------------- the crowd in the aisle, and their luggage ----------------
   const crowd: { group: THREE.Group; update?: (dt: number, t: number, c: THREE.Camera) => void; from: THREE.Vector3; to: THREE.Vector3; fromR: number; toR: number }[] = [];
   const looks = [
-    { female: false, cloth: '#3a3226' }, { female: true, cloth: '#5a2a3a', gown: '#4a2030' }, { female: false, cloth: '#222a3a' },
-    { female: true, cloth: '#2a4a4a', gown: '#203a3a' }, { female: false, cloth: '#4a3a2a' },
+    { female: false, cloth: '#3a3226', coat: '#2a2622', hat: 'fedora' as const }, { female: true, cloth: '#5a2a3a', coat: '#4a3a34', hat: 'cloche' as const, hatColor: 0x3a2a2a },
+    { female: false, cloth: '#222a3a', coat: '#1e2228', hat: 'fedora' as const, hatColor: 0x2a2a2a }, { female: true, cloth: '#2a4a4a', coat: '#5a5048' },
+    { female: false, cloth: '#4a3a2a', coat: '#3a3028' },
   ];
   const spots: [number, number, number, number, number, number][] = [
     // x, z in the aisle; x, z where they go (between the seats); rot from, to
-    [0.05, -2.3, 0.92, -0.75, 0.3, Math.PI], [-0.1, -3.1, -0.92, -2.35, -0.4, 0], [0.1, -4.0, 0.92, -3.95, 2.8, Math.PI], [-0.05, -5.3, -0.92, -5.55, 0.2, 0], [0.08, -6.8, 0.92, -7.15, -2.6, Math.PI],
+    [0.05, -2.3, 0.6, -1.25, 0.3, -Math.PI / 2], [-0.1, -3.1, -0.6, -2.85, -0.4, Math.PI / 2], [0.1, -4.0, 0.6, -4.45, 2.8, -Math.PI / 2], [-0.05, -5.3, -0.6, -6.05, 0.2, Math.PI / 2], [0.08, -6.8, 0.6, -7.65, -2.6, -Math.PI / 2],
   ];
   if (realCharacters())
     looks.forEach((lk, i) => {
@@ -156,6 +157,30 @@ export function createVgVagone(g: Game): Location {
       crowd.push({ group: p.group, update: p.update, from: new THREE.Vector3(sp[0], 0, sp[1]), to: new THREE.Vector3(sp[2], 0.05, sp[3]), fromR: sp[4], toR: sp[5] });
       car.add(p.group);
     });
+  else
+    looks.forEach((_, i) => {
+      const f = figure({ height: 1.7, hat: i % 2 === 0 });
+      const sp = spots[i];
+      crowd.push({ group: f, from: new THREE.Vector3(sp[0], 0, sp[1]), to: new THREE.Vector3(sp[2], 0, sp[3]), fromR: sp[4], toR: sp[5] });
+      car.add(f);
+    });
+  // and every seat taken: people sitting with their coats on, hats on their knees, asleep
+  const seated: { update: (dt: number, t: number, c: THREE.Camera) => void }[] = [];
+  if (realCharacters()) {
+    const SEATS: [number, number, boolean][] = [[0.92, 0.2, true], [-0.92, -0.75, false], [0.92, -2.35, false], [-0.92, -1.4, true], [0.92, -3.0, true], [-0.92, -3.95, false], [-0.92, -4.6, true], [0.92, -5.55, false]];
+    const sl = [
+      { female: true, cloth: '#3a2a2a', hat: 'cloche' as const, hatColor: 0x2a2020 }, { female: false, cloth: '#2a2a2a' }, { female: false, cloth: '#3a3a30', hat: 'fedora' as const },
+      { female: true, cloth: '#2a3a3a' }, { female: false, cloth: '#1e1e22' }, { female: true, cloth: '#4a3a2a', hat: 'cloche' as const }, { female: false, cloth: '#3a2e24', hat: 'fedora' as const }, { female: true, cloth: '#2a2a3a' },
+    ];
+    SEATS.forEach(([x, z, fwd], i) => {
+      const p = realGuest({ ...sl[i], sit: true, lean: i % 3 === 0 ? 0.12 : 0 });
+      p.group.traverse((o) => (o.userData.noPick = true));
+      p.group.position.set(x + (i % 2 ? 0.16 : -0.16), 0.55 - p.pelvisY, z + (fwd ? -0.12 : 0.12));
+      p.group.rotation.y = fwd ? 0 : Math.PI;
+      car.add(p.group);
+      seated.push(p);
+    });
+  }
   const bags: { o: THREE.Object3D; from: THREE.Vector3; to: THREE.Vector3 }[] = [];
   const bagSpots: [number, number, number, number][] = [[0.15, -0.9, 1.1, -0.2], [-0.2, -3.2, -1.1, -1.7], [0.2, -4.6, 1.1, -3.4], [-0.15, -6.2, -1.1, -5.0], [0.1, -7.6, 1.1, -6.6]];
   bagSpots.forEach(([x, z, tx, tz], i) => {
@@ -248,6 +273,7 @@ export function createVgVagone(g: Game): Location {
       car.position.y = Math.abs(Math.sin(time * 6)) * 0.004;
       lamps.forEach((l, i) => (l.intensity = 2.4 * (0.94 + Math.sin(time * 9 + i) * 0.04)));
       crowd.forEach((c) => c.update?.(dt, time, g.engine.camera));
+      seated.forEach((c) => c.update(dt, time, g.engine.camera));
       void cleared;
     },
     enter: async () => {

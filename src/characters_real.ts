@@ -813,17 +813,41 @@ export function realOttavio(): Character & { setOpacity: (v: number) => void; se
  * A guest in a dream: a man in black tie or a woman in a long gown (or a passenger in a coat),
  * arms down, head that can turn to look at you. `stare` 0..1 blends from looking ahead to glaring.
  */
-export function realGuest(o: { female: boolean; cloth: string; hair?: string; hairColor?: number; gown?: string; scale?: number; lean?: number }) {
+export function realGuest(o: { female: boolean; cloth: string; hair?: string; hairColor?: number; gown?: string; scale?: number; lean?: number; hat?: 'kepi' | 'fedora' | 'cloche'; hatColor?: number; coat?: string; dance?: 'lead' | 'follow'; sit?: boolean }) {
   const { g, body, b } = base(o.female ? 'female' : 'male', o.scale ?? (o.female ? 0.9 : 0.97));
   dress(body, { cloth: o.cloth, clothRough: 0.8, puff: o.female ? 0.008 : 0.01, skinTint: '#e4ddd4', skinBright: 1, bare: o.female ? /^lowerarm_/ : undefined, face: { sockets: 0.4, gaunt: 0.2 } });
   attachHair(body, (o.hair ?? (o.female ? 'hairBuns' : 'hairParted')) as Parameters<typeof attachHair>[1], o.hairColor ?? 0x2a2622);
   for (const side of ['l', 'r'] as const) armDown(b, side, o.female ? 0.07 : 0.11, 0.04, 0.1);
   if (o.lean) turnWorld(b.spine_02, X, o.lean);
-  saveRest(b);
+  if (o.sit) {
+    for (const sd of ['l', 'r'] as const) {
+      turnWorld(b['thigh_' + sd], X, -1.5);
+      turnWorld(b['calf_' + sd], X, 1.45);
+    }
+  }
   const pe = wp(b.pelvis);
   const sh = wp(b.upperarm_l).y;
+  // the waltz hold: partners 0.38 m apart, face to face (he leads with his right hand on her back)
+  if (o.dance === 'lead') {
+    armTo(b, 'r', new THREE.Vector3(-0.24, sh - 0.2, 0.2), new THREE.Vector3(-0.04, sh - 0.14, 0.46));
+    armTo(b, 'l', new THREE.Vector3(0.3, sh - 0.14, 0.06), new THREE.Vector3(0.3, sh + 0.04, 0.26));
+  } else if (o.dance === 'follow') {
+    armTo(b, 'l', new THREE.Vector3(0.24, sh - 0.14, 0.12), new THREE.Vector3(0.17, sh + 0.02, 0.3));
+    armTo(b, 'r', new THREE.Vector3(-0.26, sh - 0.13, 0.05), new THREE.Vector3(-0.3, sh + 0.04, 0.12));
+  }
+  saveRest(b);
   const clothM = new THREE.MeshStandardMaterial({ color: new THREE.Color(o.gown ?? o.cloth), roughness: o.female ? 0.5 : 0.85, metalness: o.female ? 0.05 : 0, side: THREE.DoubleSide });
-  if (o.female) {
+  if (o.sit) {
+    const top = lathe([[0.2, pe.y - 0.02], [0.2, pe.y + 0.1], [0.225, sh - 0.16], [0.25, sh - 0.05], [0.18, sh + 0.02], [0.08, sh + 0.06]], new THREE.MeshStandardMaterial({ color: new THREE.Color(o.coat ?? o.cloth), roughness: 0.9, side: THREE.DoubleSide }), 0, 0, pe.z, 24);
+    top.scale.z = 0.72;
+    g.add(top);
+  } else if (o.coat) {
+    // a winter coat down to the calf, with a collar
+    const coatM = new THREE.MeshStandardMaterial({ color: new THREE.Color(o.coat), roughness: 0.95, side: THREE.DoubleSide });
+    const coat = lathe([[0.25, 0.38], [0.235, pe.y - 0.1], [0.215, pe.y + 0.08], [0.235, sh - 0.16], [0.26, sh - 0.05], [0.19, sh + 0.02], [0.09, sh + 0.06], [0.085, sh + 0.1]], coatM, 0, 0, pe.z, 28);
+    coat.scale.z = 0.74;
+    g.add(coat);
+  } else if (o.female) {
     const gown = lathe([[0.001, 0.0], [0.34, 0.0], [0.28, 0.25], [0.2, pe.y - 0.05], [0.16, pe.y + 0.12], [0.16, pe.y + 0.2], [0.225, sh - 0.16], [0.2, sh - 0.05], [0.11, sh - 0.01]], clothM, 0, 0, pe.z, 32);
     gown.scale.z = 0.95;
     g.add(gown);
@@ -849,15 +873,53 @@ export function realGuest(o: { female: boolean; cloth: string; hair?: string; ha
       g.add(leg);
     }
   }
+  if (o.hat) {
+    const top = new THREE.Box3().setFromObject(body, true).max.y;
+    const hp = wp(b.Head);
+    const hm = new THREE.MeshStandardMaterial({ color: o.hatColor ?? 0x161616, roughness: 0.8, side: THREE.DoubleSide });
+    const hat = new THREE.Group();
+    if (o.hat === 'kepi') {
+      hat.add(new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.106, 0.08, 24), hm).translateY(0.04));
+      const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.008, 20, 1, false, -Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.3 }));
+      visor.position.set(0, 0.004, 0.035);
+      visor.scale.z = 0.7;
+      hat.add(visor);
+      hat.add(new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.108, 0.014, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0xc8a050, metalness: 0.8, roughness: 0.3 })).translateY(0.016));
+      hat.add(new THREE.Mesh(new THREE.CircleGeometry(0.016, 12), new THREE.MeshStandardMaterial({ color: 0xd8b860, metalness: 0.9, roughness: 0.25 })).translateY(0.05).translateZ(0.112));
+    } else if (o.hat === 'fedora') {
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.105, 0.11, 24), hm);
+      crown.position.y = 0.055;
+      crown.scale.z = 0.85;
+      hat.add(crown);
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.008, 28), hm);
+      brim.scale.z = 0.9;
+      hat.add(brim);
+      hat.add(new THREE.Mesh(new THREE.CylinderGeometry(0.106, 0.106, 0.022, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.6 })).translateY(0.015));
+    } else {
+      const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.118, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), hm);
+      bowl.scale.y = 0.85;
+      hat.add(bowl);
+      hat.add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.03, 24, 1, true), hm).translateY(-0.005));
+    }
+    hat.position.set(hp.x, top - (o.hat === 'cloche' ? 0.07 : 0.045), hp.z + 0.005);
+    hat.rotation.x = -0.06;
+    g.add(hat);
+    g.updateMatrixWorld(true);
+    b.Head.attach(hat);
+  }
   const look = makeLook(b.Head, g, 0.9, 0.35);
   let stare = 0;
+  let baseY: number | null = null;
   return {
     group: g,
+    head: b.Head,
+    pelvisY: pe.y,
     setStare: (v: number) => (stare = v),
     update: (_dt: number, t: number, camera: THREE.Camera) => {
       if (stare > 0.01) look(camera, 0.08 * stare);
       else restore(b.Head);
-      g.position.y = Math.sin(t * 1.1 + g.id) * 0.004;
+      if (baseY === null) baseY = g.position.y;
+      g.position.y = baseY + Math.sin(t * 1.1 + g.id) * 0.004;
     },
   };
 }

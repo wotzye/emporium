@@ -612,6 +612,31 @@ export class Audio {
     return true;
   }
 
+  /** A recorded sound on a loop (music in a room); returns a function that fades it out. */
+  loop(name: string, o: { gain?: number } = {}) {
+    const buf = this.samples[name];
+    if (!this.ctx || !buf) return () => {};
+    const ctx = this.ctx;
+    const s = ctx.createBufferSource();
+    s.buffer = buf;
+    s.loop = true;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, this.now);
+    g.gain.linearRampToValueAtTime(o.gain ?? 0.5, this.now + 1.5);
+    s.connect(g).connect(this.bus);
+    s.start();
+    let stopped = false;
+    return () => {
+      if (stopped) return;
+      stopped = true;
+      const t = ctx.currentTime;
+      g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(g.gain.value, t);
+      g.gain.linearRampToValueAtTime(0, t + 0.8);
+      s.stop(t + 0.9);
+    };
+  }
+
   /** The big one. Softer when reduced scares are on. */
   stinger() {
     if (!this.ctx) return;

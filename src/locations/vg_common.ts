@@ -151,21 +151,44 @@ export function vgHint(g: Game): string {
   if (!g.flag('vg.in')) return 'hint.vg.window';
   if (!g.flag('vg.d1')) return g.flag('vg.ticket') ? 'hint.vg.pack' : 'hint.vg.ticket';
   if (!g.flag('vg.d1b')) return 'hint.vg.aisle';
-  if (!g.flag('vg.d2')) return g.flag('vg.invite') ? 'hint.vg.dress' : 'hint.vg.invite';
+  if (!g.flag('vg.d2')) return !g.flag('vg.outfit') ? 'hint.vg.naked' : g.flag('vg.invite') ? 'hint.vg.dress' : 'hint.vg.invite';
   if (!g.flag('vg.d2b')) return 'hint.vg.bigcase';
-  if (!g.flag('vg.d3')) return 'hint.vg.dog' + Math.min(2, Number(g.flag('vg.dogStep') ?? 0));
+  if (!g.flag('vg.d3')) return 'hint.vg.dog' + Math.min(3, Number(g.flag('vg.dogStep') ?? 0));
   if (!g.flag('vg.d3b')) return 'hint.vg.dogcase';
   if (!g.flag('vg.cellaOpen')) return 'hint.vg.cella';
   return 'hint.vg.books';
 }
 
 /** the thought bubble over the sleeping dog */
-export function bubbleTex(kind: 'ball' | 'bone' | 'hand') {
+export function bubbleTex(kind: 'ball' | 'bone' | 'hand' | 'stick') {
   return iconTex((c, s) => {
     c.lineWidth = 10;
-    if (kind === 'ball') {
+    if (kind === 'stick') {
+      // a stick flying, with motion lines
+      c.save();
+      c.translate(s / 2, s / 2);
+      c.rotate(-0.6);
+      c.lineWidth = 14;
+      c.beginPath();
+      c.moveTo(-s * 0.26, 0);
+      c.lineTo(s * 0.26, 0);
+      c.moveTo(s * 0.08, 0);
+      c.lineTo(s * 0.16, -s * 0.08);
+      c.stroke();
+      c.restore();
+      c.lineWidth = 5;
+      for (let k = 0; k < 3; k++) {
+        c.beginPath();
+        c.moveTo(s * 0.18, s * (0.62 + k * 0.07));
+        c.lineTo(s * 0.32, s * (0.62 + k * 0.07));
+        c.stroke();
+      }
+    } else if (kind === 'ball') {
+      // the red ball (the only red one in the room)
+      c.fillStyle = '#c4101a';
       c.beginPath();
       c.arc(s / 2, s / 2, s * 0.24, 0, Math.PI * 2);
+      c.fill();
       c.stroke();
       c.beginPath();
       c.arc(s / 2 - s * 0.36, s / 2, s * 0.3, -0.6, 0.6);

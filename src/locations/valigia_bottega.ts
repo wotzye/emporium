@@ -185,7 +185,8 @@ export function createValigiaBottega(g: Game): Location {
         if (item) return g.nope();
         return openCase();
       }
-      if (item === 'suitcasekey') {
+      // Lisa's keys: used on the shop window already (the dreams), they open her case too
+      if (item === 'suitcasekey' || (!item && g.flag('vg.in'))) {
         g.deselect();
         g.take('suitcasekey');
         g.set('v.key');

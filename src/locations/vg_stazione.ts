@@ -167,7 +167,7 @@ export function createVgStazione(g: Game): Location {
   scene.add(binario);
   // lamps under the canopy
   const lampLights: THREE.PointLight[] = [];
-  for (const x of [-4.5, 0.6]) {
+  for (const x of [-4.5, 5.6]) {
     const lp = prop('streetLamp', { height: 3.4 });
     if (lp) {
       lp.position.set(x, 0, 3.6);
@@ -210,8 +210,8 @@ export function createVgStazione(g: Game): Location {
     bench.add(rbox(0.06, 0.46, 0.5, 0.01, iron, s * 0.85, 0.23, 0));
     bench.add(rbox(0.06, 0.5, 0.06, 0.01, iron, s * 0.85, 0.7, 0.3));
   }
-  bench.position.set(3.2, 0, 2.6);
-  bench.rotation.y = Math.PI;
+  bench.position.set(1.2, 0, 3.55);
+  bench.rotation.y = 0;
   scene.add(bench);
   // the overflowing suitcase: open lid, clothes spilling out
   const bag = new THREE.Group();
@@ -233,11 +233,11 @@ export function createVgStazione(g: Game): Location {
   const umb = cyl(0.012, 0.012, 0.9, mat(0xd8d0c0), 0.25, 0.45, 0.05, 6);
   umb.rotation.z = -0.9;
   bag.add(umb);
-  bag.position.set(3.4, 0.48, 2.55);
+  bag.position.set(1.5, 0.48, 3.5);
   bag.rotation.y = 0.2;
   scene.add(bag);
   const packed = suitcase(0.7, 0);
-  packed.position.set(3.4, 0.48, 2.55);
+  packed.position.set(1.5, 0.48, 3.5);
   packed.visible = false;
   scene.add(packed);
   const ticket = mesh(new THREE.PlaneGeometry(0.16, 0.08), new THREE.MeshStandardMaterial({ map: canvasTex(256, 128, (c, w, h) => {
@@ -252,28 +252,71 @@ export function createVgStazione(g: Game): Location {
     c.fillText('→ CORTINA', 16, 100);
     c.strokeStyle = '#8a2a1a';
     c.strokeRect(170, 20, 70, 90);
-  }), roughness: 0.9 }), 2.75, 0.505, 2.5, false);
+  }), roughness: 0.9 }), 0.75, 0.505, 3.43, false);
   ticket.rotation.x = -Math.PI / 2;
-  ticket.rotation.z = 0.4;
+  ticket.rotation.z = 0.3;
   scene.add(ticket);
   // the conductor by the door
   let conductor: ReturnType<typeof realGuest> | null = null;
   if (realCharacters()) {
-    conductor = realGuest({ female: false, cloth: '#1a2230', hair: 'hairBuzzed' });
+    conductor = realGuest({ female: false, cloth: '#1a2230', hair: 'hairBuzzed', hat: 'kepi', hatColor: 0x1a2230 });
     conductor.group.position.set(doorWorld.x + 1.1, 0, -0.6);
     conductor.group.rotation.y = -0.6;
     conductor.group.traverse((o) => (o.userData.noPick = true));
-    // the cap
-    const cap = new THREE.Group();
-    cap.add(cyl(0.11, 0.1, 0.07, mat(0x1a2230), 0, 0, 0, 20));
-    cap.add(rbox(0.16, 0.012, 0.08, 0.005, mat(0x111111), 0, -0.03, 0.08));
-    cap.position.set(0, 1.78, 0.01);
-    conductor.group.add(cap);
     scene.add(conductor.group);
   }
 
-  const hBag = hitBox(0.9, 0.6, 0.7, 3.4, 0.7, 2.55, 'bag');
-  const hTicket = hitBox(0.35, 0.15, 0.3, 2.75, 0.55, 2.5, 'ticket');
+  // more of a station: a porter's trolley with a trunk, a newspaper left on the bench, the timetable,
+  // a pigeon pecking at crumbs, the lit waiting-room door
+  const trolley = new THREE.Group();
+  trolley.add(rbox(1.1, 0.05, 0.6, 0.01, woodMaterial({ base: '#4a3420' }), 0, 0.3, 0));
+  for (const sx of [-0.4, 0.4]) for (const sz of [-0.25, 0.25]) {
+    const w = cyl(0.1, 0.1, 0.04, iron, sx, 0.12, sz, 16);
+    w.rotation.x = Math.PI / 2;
+    trolley.add(w);
+  }
+  trolley.add(cyl(0.015, 0.015, 0.9, iron, -0.58, 0.7, 0, 6).rotateZ(0.35));
+  const trunk = prop('trunkA', { width: 0.9, grey: 0.8 });
+  if (trunk) {
+    trunk.position.y = 0.33;
+    trolley.add(trunk);
+  }
+  trolley.add(cyl(0.17, 0.17, 0.22, mat(0x6a5a48, { roughness: 0.8 }), 0.15, trunk ? 0.95 : 0.44, 0.05, 20));
+  trolley.position.set(-2.6, 0, 2.9);
+  trolley.rotation.y = 0.4;
+  scene.add(trolley);
+  const paper = mesh(new THREE.PlaneGeometry(0.34, 0.24), new THREE.MeshStandardMaterial({ map: canvasTex(256, 180, (c, w, h) => {
+    c.fillStyle = '#d8d2c2';
+    c.fillRect(0, 0, w, h);
+    noise(c, w, h, 900, 0.1);
+    c.fillStyle = '#1a1a1a';
+    c.font = "bold 26px 'Times New Roman', serif";
+    c.fillText('IL GAZZETTINO', 18, 34);
+    c.fillRect(14, 44, w - 28, 3);
+    for (let k = 0; k < 7; k++) c.fillRect(18 + (k % 2) * 116, 60 + Math.floor(k / 2) * 26, 100, 10);
+  }), roughness: 0.9, side: THREE.DoubleSide }), 1.85, 0.5, 3.5, false);
+  paper.rotation.x = -Math.PI / 2;
+  paper.rotation.z = -0.5;
+  scene.add(paper);
+  const board = textPlane([t('vg.board1'), t('vg.board2'), t('vg.board3'), t('vg.board4')], 1.6, 1.0, { bg: '#141414', fg: '#e8e0c8', size: 30, px: 256, font: "28px 'Courier New', monospace", align: 'left', border: '#3a3a38' });
+  board.position.set(3.6, 2.2, 4.28);
+  board.rotation.y = Math.PI;
+  scene.add(board);
+  const waitDoor = mesh(new THREE.PlaneGeometry(1.0, 2.2), new THREE.MeshStandardMaterial({ color: 0x2a1a0a, emissive: 0xffc070, emissiveIntensity: 0.22 }), -1.0, 1.1, 4.28, false);
+  waitDoor.rotation.y = Math.PI;
+  scene.add(waitDoor);
+  const waitSign = textPlane([t('vg.waiting')], 1.1, 0.22, { bg: '#e8e0c8', fg: '#1a1a1a', size: 56, px: 96 });
+  waitSign.position.set(-1.0, 2.45, 4.27);
+  waitSign.rotation.y = Math.PI;
+  scene.add(waitSign);
+  const pig = prop('pigeon', { height: 0.22, grey: 0.6 });
+  if (pig) {
+    pig.position.set(2.4, 0, 1.6);
+    pig.rotation.y = -1.2;
+    scene.add(pig);
+  }
+  const hBag = hitBox(0.9, 0.6, 0.7, 1.5, 0.7, 3.5, 'bag');
+  const hTicket = hitBox(0.35, 0.15, 0.3, 0.75, 0.55, 3.43, 'ticket');
   const hDoor = hitBox(1.2, 2.4, 0.8, doorWorld.x, 1.2, -1.2, 'door');
   const hClock = hitBox(0.9, 0.9, 0.4, 0.5, 3.2, 1.0, 'clock');
   scene.add(hBag, hTicket, hDoor, hClock);
@@ -341,7 +384,7 @@ export function createVgStazione(g: Game): Location {
     exitTo: 'vg_vetrina',
     views: {
       main: { pos: [6.4, 1.65, 3.6], look: [0.5, 1.1, -1.4], yaw: 60, pitch: 18, fov: 62 },
-      bench: { pos: [3.2, 1.35, 1.3], look: [3.2, 0.5, 2.55], parent: 'main', yaw: 25, pitch: 15 },
+      bench: { pos: [1.3, 1.45, 1.45], look: [1.2, 0.5, 3.55], parent: 'main', yaw: 25, pitch: 15 },
       door: { pos: [doorWorld.x + 1.4, 1.6, 1.2], look: [doorWorld.x, 1.2, -1.5], parent: 'main', yaw: 25, pitch: 15 },
     },
     hotspots,

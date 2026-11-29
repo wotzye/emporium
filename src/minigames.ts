@@ -43,6 +43,14 @@ export const ICON: Record<string, string> = {
   bootsW: '<path d="M8 6 H17 V24 L28 27 Q33 28 33 32 V34 H8 Z"/><path d="M8 30 H33"/>',
   sandal: '<path d="M6 30 Q6 24 12 24 H30 Q36 24 36 30 Z"/><path d="M12 24 L18 14 L24 24 M18 14 L28 24"/>',
   slipper: '<path d="M4 28 Q4 22 12 22 H28 Q36 22 36 28 Q36 32 28 32 H12 Q4 32 4 28 Z"/><path d="M8 22 Q14 14 22 22"/>',
+  tuxwhite: '<path d="M12 6 L20 12 L28 6 L34 12 L32 36 H8 L6 12 Z"/><path d="M14 6 L20 22 L26 6"/><path d="M17 10 L20 13 L23 10 L23 14 L20 12 L17 14 Z" fill="currentColor"/>',
+  cardigan: '<path d="M14 6 L8 10 L5 22 L10 23 L11 17 V35 H29 V17 L30 23 L35 22 L32 10 L26 6 L20 20 Z"/><path d="M20 20 V35"/><circle cx="22" cy="24" r="1"/><circle cx="22" cy="29" r="1"/>',
+  shirtwhite: '<path d="M13 6 L7 10 L5 20 L10 21 L11 16 V35 H29 V16 L30 21 L35 20 L33 10 L27 6 L20 12 Z"/><path d="M13 6 L17 12 L20 12 L23 12 L27 6 M20 12 V35"/><circle cx="20" cy="18" r=".8"/><circle cx="20" cy="24" r=".8"/><circle cx="20" cy="30" r=".8"/>',
+  shirtflower: '<path d="M13 6 L7 10 L5 20 L10 21 L11 16 V35 H29 V16 L30 21 L35 20 L33 10 L27 6 L20 12 Z"/><circle cx="15" cy="20" r="2.5"/><circle cx="25" cy="17" r="2"/><circle cx="23" cy="28" r="2.5"/><circle cx="15" cy="30" r="1.6"/>',
+  shirtcheck: '<path d="M13 6 L7 10 L5 20 L10 21 L11 16 V35 H29 V16 L30 21 L35 20 L33 10 L27 6 L20 12 Z"/><path d="M11 20 H29 M11 27 H29 M16 12 V35 M24 12 V35" stroke-opacity=".55"/>',
+  tshirt: '<path d="M14 6 L5 11 L8 18 L12 16 V35 H28 V16 L32 18 L35 11 L26 6 Q20 11 14 6 Z"/>',
+  foulard: '<path d="M14 8 Q20 13 26 8"/><path d="M17 11 Q14 20 18 26 Q20 28 22 26 Q26 20 23 11"/><circle cx="20" cy="17" r="1.5"/>',
+  brogue: '<path d="M4 26 Q4 20 10 20 L20 18 Q26 14 32 18 Q37 21 36 28 H4 Z"/><path d="M4 30 H36"/><path d="M22 19 L26 22 L30 19" /><circle cx="12" cy="24" r=".8"/><circle cx="16" cy="23" r=".8"/>',
 };
 
 // ---------------------------------------------------------------- 1. packing
@@ -209,7 +217,8 @@ export function aisle(ui: UI, title: string, text: string, pieces: Piece[], exit
 // ---------------------------------------------------------------- 3. the wardrobe
 export interface DressRow { key: string; options: string[]; right: string }
 /** One jacket, one collar, one pair of shoes: put on what the invitation asks for. */
-export function dressUp(ui: UI, title: string, text: string, rows: DressRow[], sfx: { pick?: () => void; wrong?: () => void; ok?: () => void } = {}): Promise<boolean> {
+/** With `out`, anything can be worn: the choice is written into `out` and judged later, by the room. */
+export function dressUp(ui: UI, title: string, text: string, rows: DressRow[], sfx: { pick?: () => void; wrong?: () => void; ok?: () => void } = {}, out?: Record<string, string>): Promise<boolean> {
   return new Promise((res) => {
     const b = el('div', 'mg mg-dress');
     const p = el('div', 'paper');
@@ -242,6 +251,16 @@ export function dressUp(ui: UI, title: string, text: string, rows: DressRow[], s
       const miss = rows.find((r) => !chosen[r.key]);
       if (miss) {
         msg.textContent = t('dress.missing.' + miss.key);
+        return;
+      }
+      if (out) {
+        for (const r of rows) out[r.key] = chosen[r.key]!;
+        done = true;
+        sfx.ok?.();
+        msg.textContent = t('dress.on');
+        await sleep(700);
+        close();
+        res(true);
         return;
       }
       const wrong = rows.find((r) => chosen[r.key] !== r.right);

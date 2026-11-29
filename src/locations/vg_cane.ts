@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Game, Location, Hotspot, Interaction } from '../game';
-import { rbox, mesh, mat, hitBox, canvasTex, noise, woodMaterial, cyl, lathe, dust, plasterMaterial, normalFromCanvas } from '../builders';
+import { rbox, mesh, mat, hitBox, canvasTex, noise, woodMaterial, cyl, lathe, dust, drapedSheet, normalFromCanvas } from '../builders';
 import { prop, instance } from '../models';
 import { t } from '../i18n';
 import { sleep, suitcase, dive, vgHint, bubbleTex } from './vg_common';
@@ -291,33 +291,30 @@ export function createVgCane(g: Game): Location {
   side.add(mesh(new THREE.CylinderGeometry(0.1, 0.18, 0.2, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0xffe0b0, emissive: 0xffb070, emissiveIntensity: 0.7, side: THREE.DoubleSide }), 0, 1.0, 0, false));
   side.position.set(2.2, 0, -1.8);
   scene.add(side);
-  // the rug and the basket
+  // the rug, and the old suitcase the dog has made its bed on (an old blanket on top)
   const rug = mesh(new THREE.CircleGeometry(1.3, 40), mat(0x6a3a4a, { roughness: 1 }), 0.4, 0.004, 0.3, false);
   rug.rotation.x = -Math.PI / 2;
   scene.add(rug);
-  const basketM = woodMaterial({ base: '#8a6a3a', repeat: [6, 1] });
-  const basket = lathe([[0.001, 0], [0.62, 0], [0.66, 0.05], [0.7, 0.22], [0.68, 0.26], [0.6, 0.24], [0.58, 0.06], [0.001, 0.06]], basketM, 0, 0, 0, 36);
-  basket.scale.z = 0.75;
-  const bas = new THREE.Group();
-  bas.add(basket);
-  const cushion = blob(0.56, 0.06, 0.4, mat(0x8a2a2a, { roughness: 1 }), 0, 0.08, 0);
-  bas.add(cushion);
-  bas.position.set(0.4, 0, 0.3);
-  scene.add(bas);
-  // the suitcase, hidden under the cushion... it's under the dog's blanket
-  const sc = suitcase(0.8, 2, 0.6);
-  sc.position.set(0.4, 0.02, 0.3);
-  sc.visible = false;
+  const sc = suitcase(1.25, 4, 0.6);
+  sc.position.set(0.4, 0.005, 0.3);
+  sc.rotation.y = -0.4;
   scene.add(sc);
+  const scTop = new THREE.Box3().setFromObject(sc, true).max.y;
+  const blanket = drapedSheet(1.2, 0.9, 0.05);
+  (blanket.material as THREE.MeshStandardMaterial).color.set(0x8a7a6a);
+  blanket.rotation.set(-Math.PI / 2, 0, -0.4);
+  blanket.position.set(0.4, scTop + 0.01, 0.3);
+  scene.add(blanket);
   const scL = new THREE.PointLight(0xfff0d0, 0, 2.5, 1.5);
-  scL.position.set(0.4, 0.8, 0.6);
+  scL.position.set(0.4, scTop + 0.7, 0.6);
   scene.add(scL);
   const real = realDog();
   const dog = real ?? sleepingDog();
-  dog.group.position.set(0.38, real ? 0.11 : 0.08, 0.3);
+  dog.group.position.set(0.42, scTop + 0.02, 0.3);
   dog.group.rotation.y = -0.4;
   if (!real) dog.group.scale.setScalar(1.15);
   scene.add(dog.group);
+  const headDir = new THREE.Vector3(Math.cos(-0.4), 0, -Math.sin(-0.4));
   // the thought bubble
   const bubble = new THREE.Group();
   const bubM = new THREE.SpriteMaterial({ map: bubbleTex('ball'), transparent: true, depthWrite: false });
@@ -331,66 +328,117 @@ export function createVgCane(g: Game): Location {
     c.arc(w / 2, w / 2, w / 2 - 2, 0, Math.PI * 2);
     c.fill();
   });
-  for (const [x, y, s] of [[0.32, -0.45, 0.12], [0.45, -0.62, 0.07]]) {
+  for (const [x, y, sz] of [[0.32, -0.45, 0.12], [0.45, -0.62, 0.07]]) {
     const dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, opacity: 0.9 }));
-    dot.scale.set(s, s, 1);
+    dot.scale.set(sz, sz, 1);
     dot.position.set(x, y, 0);
     bubble.add(dot);
   }
-  bubble.position.set(0.0, 1.35, 0.4);
+  bubble.position.set(0.0, scTop + 1.3, 0.4);
   bubble.traverse((o) => (o.userData.noPick = true));
   scene.add(bubble);
+  // hearts, when it likes the stroking
+  const heartTex = canvasTex(64, 64, (c, w) => {
+    c.clearRect(0, 0, w, w);
+    c.fillStyle = '#c4101a';
+    c.beginPath();
+    c.moveTo(32, 54);
+    c.bezierCurveTo(4, 34, 10, 8, 32, 22);
+    c.bezierCurveTo(54, 8, 60, 34, 32, 54);
+    c.fill();
+  });
+  const hearts: THREE.Sprite[] = [];
+  const heart = (at: THREE.Vector3) => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthWrite: false }));
+    sp.scale.setScalar(0.08);
+    sp.position.copy(at).add(new THREE.Vector3(0, 0.1, 0));
+    sp.userData = { t: 0, noPick: true };
+    scene.add(sp);
+    hearts.push(sp);
+  };
 
   // ---------------- the things in the room ----------------
-  const ball = mesh(new THREE.SphereGeometry(0.07, 20, 14), new THREE.MeshStandardMaterial({ map: canvasTex(128, 64, (c, w, h) => {
-    c.fillStyle = '#c42a1a';
+  const ballTex = (red: boolean) => canvasTex(128, 64, (c, w, h) => {
+    c.fillStyle = red ? '#c4101a' : '#e8e4d8';
     c.fillRect(0, 0, w, h);
-    c.fillStyle = '#f2e8d0';
-    c.fillRect(0, h * 0.42, w, h * 0.16);
-  }), roughness: 0.5 }), -1.8, 0.07, 1.4);
+    c.strokeStyle = red ? '#f2e8d0' : '#8a8a80';
+    c.lineWidth = 6;
+    c.beginPath();
+    c.moveTo(0, h * 0.3);
+    c.bezierCurveTo(w * 0.3, h * 0.9, w * 0.7, h * 0.1, w, h * 0.7);
+    c.stroke();
+  });
+  const ball = mesh(new THREE.SphereGeometry(0.07, 20, 14), new THREE.MeshStandardMaterial({ map: ballTex(true), roughness: 0.5 }), -1.8, 0.07, 1.4);
   scene.add(ball);
+  const ball2 = mesh(new THREE.SphereGeometry(0.065, 20, 14), new THREE.MeshStandardMaterial({ map: ballTex(false), roughness: 0.8 }), 1.6, 0.065, 1.9);
+  scene.add(ball2);
+  const stick = cyl(0.018, 0.022, 0.6, woodMaterial({ base: '#6a4a2a' }), -2.2, 0.02, -0.6, 8);
+  stick.rotation.z = Math.PI / 2;
+  stick.rotation.y = 0.4;
+  scene.add(stick);
   const bone = new THREE.Group();
   bone.add(cyl(0.025, 0.025, 0.22, mat(0xf0e8d4, { roughness: 0.6 }), 0, 0, 0, 10).rotateZ(Math.PI / 2));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) bone.add(blob(0.035, 0.035, 0.035, mat(0xf0e8d4, { roughness: 0.6 }), sx * 0.12, 0, sz * 0.025));
-  // the bone is in the bowl by the door
-  const bowl = lathe([[0.001, 0], [0.12, 0], [0.16, 0.07], [0.14, 0.08], [0.1, 0.02], [0.001, 0.02]], mat(0x2a4a8a, { roughness: 0.4, metalness: 0.2 }), 2.4, 0, 1.6, 24);
-  scene.add(bowl);
-  bone.position.set(2.4, 0.08, 1.6);
+  // the bone is shut in the toy box by the wall, with a rubber duck and a rag doll
+  const box = new THREE.Group();
+  const bw = woodMaterial({ base: '#7a5a3a' });
+  box.add(rbox(0.7, 0.36, 0.42, 0.02, bw, 0, 0.18, 0));
+  const lidP = new THREE.Group();
+  lidP.add(rbox(0.72, 0.04, 0.44, 0.02, bw, 0, 0.02, 0.22));
+  lidP.position.set(0, 0.36, -0.22);
+  box.add(lidP);
+  bone.position.set(-0.08, 0.3, 0.02);
   bone.rotation.y = 0.5;
-  scene.add(bone);
+  box.add(bone);
+  const duck = blob(0.06, 0.05, 0.05, mat(0xe8c840, { roughness: 0.5 }), 0.18, 0.32, 0);
+  box.add(duck);
+  box.position.set(2.5, 0, 0.9);
+  box.rotation.y = -1.2;
+  scene.add(box);
+  const bowl = lathe([[0.001, 0], [0.12, 0], [0.16, 0.07], [0.14, 0.08], [0.1, 0.02], [0.001, 0.02]], mat(0x2a4a8a, { roughness: 0.4, metalness: 0.2 }), 2.2, 0, 1.9, 24);
+  scene.add(bowl);
   const slipper = prop('shoe', { width: 0.24, grey: 0.4 });
   const slip = slipper ?? rbox(0.24, 0.08, 0.1, 0.03, mat(0x7a5a8a), 0, 0.04, 0);
   slip.position.set(-0.9, 0, 1.9);
   slip.rotation.y = 1.0;
   scene.add(slip);
-  const stick = cyl(0.018, 0.022, 0.6, woodMaterial({ base: '#6a4a2a' }), -2.2, 0.02, -0.6, 8);
-  stick.rotation.z = Math.PI / 2;
-  stick.rotation.y = 0.4;
-  scene.add(stick);
+  const cat = prop('catStatue', { height: 0.38, grey: 0.6 });
+  if (cat) {
+    cat.position.set(-2.4, 0, 0.6);
+    cat.rotation.y = 0.9;
+    scene.add(cat);
+  }
   const motes = dust([-3, 0.2, -2.5], [3, 3, 2.5], 120);
   scene.add(motes.points);
 
-  const hDog = hitBox(1.3, 0.6, 1.0, 0.4, 0.3, 0.3, 'dog');
+  const hDog = hitBox(1.1, 0.45, 0.6, 0.4, scTop + 0.2, 0.3, 'dog');
+  hDog.rotation.y = -0.4;
   const hBall = hitBox(0.3, 0.25, 0.3, -1.8, 0.1, 1.4, 'ball');
-  const hBone = hitBox(0.45, 0.25, 0.45, 2.4, 0.1, 1.6, 'bone');
+  const hBall2 = hitBox(0.3, 0.25, 0.3, 1.6, 0.1, 1.9, 'ball2');
+  const hBox = hitBox(0.8, 0.5, 0.6, 2.5, 0.25, 0.9, 'box');
   const hSlip = hitBox(0.4, 0.2, 0.3, -0.9, 0.1, 1.9, 'slipper');
   const hStick = hitBox(0.7, 0.2, 0.3, -2.2, 0.1, -0.6, 'stick');
-  const hCase = hitBox(1.0, 0.6, 0.8, 0.4, 0.3, 0.3, 'case');
-  scene.add(hDog, hBall, hBone, hSlip, hStick, hCase);
+  const hCat = hitBox(0.4, 0.5, 0.4, -2.4, 0.25, 0.6, 'cat');
+  const hBowl = hitBox(0.4, 0.2, 0.4, 2.2, 0.1, 1.9, 'bowl');
+  const hCase = hitBox(1.3, 0.6, 0.9, 0.4, 0.3, 0.3, 'case');
+  hCase.rotation.y = -0.4;
+  scene.add(hDog, hBall, hBall2, hBox, hSlip, hStick, hCat, hBowl, hCase);
 
-  const DREAM = ['ball', 'bone', 'hand'] as const;
+  const DREAM = ['ball', 'stick', 'bone', 'hand'] as const;
   const step = () => Number(g.flag('vg.dogStep') ?? 0);
   const sync = () => {
     const s = step();
     const done = !!g.flag('vg.d3');
-    bubble.visible = !done && s < 3;
-    if (s < 3) bubM.map = bubbleTex(DREAM[s]);
+    bubble.visible = !done && s < 4;
+    if (s < 4) bubM.map = bubbleTex(DREAM[s]);
     bubM.needsUpdate = true;
     dog.group.visible = !done;
-    sc.visible = done;
+    blanket.visible = !done;
     scL.intensity = done && !g.flag('vg.d3b') ? 5 : 0;
     ball.visible = s < 1;
-    bone.visible = s < 1;
+    stick.visible = s < 2;
+    lidP.rotation.x = g.flag('vg.boxOpen') ? -1.9 : 0;
+    bone.visible = s < 3;
   };
   sync();
   const advance = async () => {
@@ -400,7 +448,7 @@ export function createVgCane(g: Game): Location {
     g.audio.sfx('breath');
     await sleep(900);
     dog.wag(0);
-    if (s < 3) {
+    if (s < 4) {
       // the bubble pops and another dream comes up
       bubble.scale.setScalar(0.01);
       sync();
@@ -410,14 +458,14 @@ export function createVgCane(g: Game): Location {
       }
       return g.say([{ who: 'diego', key: 'vg.dogNext' + s }]);
     }
-    // all three: it wakes, stretches, and trots out through the wall like a dream does
+    // all of them: it wakes, stretches, and trots out through the wall like a dream does
     bubble.visible = false;
+    await g.view('main', 0.8);
     await g.say([{ who: 'diego', key: 'vg.dogWake1' }]);
     const from = dog.group.position.clone();
     for (let i = 0; i <= 50; i++) {
       const k = i / 50;
-      dog.group.position.set(from.x + k * 3.4, from.y + Math.abs(Math.sin(k * 20)) * 0.04, from.z + k * 1.2);
-      dog.group.rotation.y = -0.4 + Math.min(1, k * 3) * 0.1;
+      dog.group.position.set(from.x + k * 3.4, Math.max(0, from.y * (1 - k * 3)) + Math.abs(Math.sin(k * 20)) * 0.04, from.z + k * 1.2);
       dog.wag(1);
       dog.group.traverse((o) => {
         const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
@@ -433,29 +481,73 @@ export function createVgCane(g: Game): Location {
     g.audio.sfx('clunk');
     await g.say([{ who: 'diego', key: 'vg.dogWake2' }]);
   };
-  const wrong = () => {
+  const wrong = (key = 'vg.dogWrong') => {
     g.audio.sfx('wrong');
-    return g.say('vg.dogWrong');
+    return g.say(key);
+  };
+  // throw something across the room: the dog's paws run in its sleep
+  const fling = async (o: THREE.Object3D, to: THREE.Vector3, spin = 0.3) => {
+    g.audio.sfx('pickup');
+    dog.paddle(1);
+    const p0 = o.position.clone();
+    for (let i = 0; i <= 40; i++) {
+      const k = i / 40;
+      o.position.lerpVectors(p0, to, k);
+      o.position.y = p0.y + Math.abs(Math.sin(k * Math.PI * 2.5)) * (1.2 * (1 - k));
+      o.rotation.x += spin;
+      if (i === 16 || i === 32) g.audio.sfx('thud');
+      await sleep(30);
+    }
+    dog.paddle(0);
+    o.position.copy(p0);
   };
 
-  let petted = 0;
-  let petT = 0;
+  // stroking: along the fur (head to tail) it likes it; against the fur it grumbles
+  let joy = 0, lastP: THREE.Vector3 | null = null, against = 0, grumbled = false, petT = 0;
   const interactions: Interaction[] = [
     {
       kind: 'rub',
       obj: hDog,
-      when: () => step() === 2 && !g.flag('vg.d3'),
-      onRub: () => {
-        const now = performance.now();
-        if (now - petT < 100) return;
-        petT = now;
-        petted++;
-        dog.wag(Math.min(1, petted / 10));
+      when: () => g.viewName === 'pet' && step() === 3 && !g.flag('vg.d3'),
+      onRub: (_uv, p) => {
+        if (lastP) {
+          const d = p.clone().sub(lastP);
+          d.y = 0;
+          const along = -d.dot(headDir);
+          if (along > 0) {
+            joy += along;
+            against = Math.max(0, against - along * 0.5);
+            dog.wag(Math.min(1, joy / 1.2));
+            const now = performance.now();
+            if (now - petT > 260) {
+              petT = now;
+              heart(p);
+            }
+          } else {
+            against -= along;
+            if (against > 0.12 && !grumbled) {
+              grumbled = true;
+              joy = Math.max(0, joy - 0.5);
+              dog.wag(0);
+              g.audio.rec('growl', { gain: 0.25, dur: 1.2 });
+              void g.say('vg.dogAgainst');
+            }
+          }
+        }
+        lastP = p.clone();
       },
       onEnd: async () => {
-        if (petted < 14) return;
-        petted = 0;
-        await advance();
+        lastP = null;
+        against = 0;
+        grumbled = false;
+        if (joy >= 1.6) {
+          joy = 0;
+          await g.say([{ who: 'diego', key: 'vg.dogPetDone' }]);
+          await advance();
+        } else if (joy > 0.8 && !g.flag('vg.petHalf')) {
+          g.set('vg.petHalf');
+          await g.say('vg.dogPetHalf');
+        }
       },
     },
   ];
@@ -464,51 +556,66 @@ export function createVgCane(g: Game): Location {
     { id: 'ball', obj: hBall, when: () => step() < 1, tap: async (item) => {
       if (item) return g.nope();
       if (step() !== 0) return wrong();
-      // throw it: across the room, bounce, roll; the dog's paws run in its sleep
-      g.audio.sfx('pickup');
-      dog.paddle(1);
-      const p0 = ball.position.clone(), p1 = new THREE.Vector3(2.6, 0.07, -2.4);
-      for (let i = 0; i <= 40; i++) {
-        const k = i / 40;
-        ball.position.lerpVectors(p0, p1, k);
-        ball.position.y = 0.07 + Math.abs(Math.sin(k * Math.PI * 2.5)) * (1.2 * (1 - k));
-        ball.rotation.x += 0.3;
-        if (i === 16 || i === 32) g.audio.sfx('thud');
-        await sleep(30);
-      }
-      dog.paddle(0);
-      ball.position.copy(p0);
+      await fling(ball, new THREE.Vector3(2.6, 0.07, -2.4));
       return advance();
     } },
-    { id: 'bone', obj: hBone, when: () => step() < 1 || (step() === 1 && !g.flag('vg.d3')), tap: async (item) => {
+    { id: 'ball2', obj: hBall2, lowPriority: true, tap: async (item) => {
+      if (item) return g.nope();
+      return step() === 0 ? wrong('vg.dogBall2') : wrong();
+    } },
+    { id: 'stick', obj: hStick, when: () => step() < 2, tap: async (item) => {
       if (item) return g.nope();
       if (step() !== 1) return wrong();
-      g.audio.sfx('pickup');
-      // put it under its nose
-      const p0 = bone.position.clone(), p1 = dog.head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0.25, -0.12, 0.1));
-      bone.visible = true;
-      for (let i = 0; i <= 25; i++) {
-        bone.position.lerpVectors(p0, p1, i / 25);
-        bone.position.y += Math.sin((i / 25) * Math.PI) * 0.3;
-        await sleep(30);
-      }
-      await g.say([{ who: 'diego', key: 'vg.dogBone' }]);
-      bone.visible = false;
-      bone.position.copy(p0);
+      await fling(stick, new THREE.Vector3(-0.4, 0.03, -2.6), 0.5);
       return advance();
+    } },
+    { id: 'box', obj: hBox, view: 'box', tap: async (item) => {
+      if (item) return g.nope();
+      if (!g.flag('vg.boxOpen')) {
+        g.set('vg.boxOpen');
+        g.audio.sfx('creak');
+        for (let i = 0; i <= 15; i++) {
+          lidP.rotation.x = -1.9 * (i / 15);
+          await sleep(30);
+        }
+        return g.say(step() < 3 ? 'vg.boxOpen' : 'vg.boxEmpty');
+      }
+      if (step() < 3 && bone.visible) {
+        if (step() !== 2) return wrong();
+        // put it under its nose
+        g.audio.sfx('pickup');
+        const p0 = bone.getWorldPosition(new THREE.Vector3());
+        scene.attach(bone);
+        const p1 = dog.head.getWorldPosition(new THREE.Vector3()).add(headDir.clone().multiplyScalar(0.2)).add(new THREE.Vector3(0, -0.05, 0));
+        for (let i = 0; i <= 25; i++) {
+          bone.position.lerpVectors(p0, p1, i / 25);
+          bone.position.y += Math.sin((i / 25) * Math.PI) * 0.4;
+          await sleep(30);
+        }
+        await g.say([{ who: 'diego', key: 'vg.dogBone' }]);
+        return advance();
+      }
+      return g.say('vg.boxEmpty');
     } },
     { id: 'slipper', obj: hSlip, lowPriority: true, tap: async (item) => {
       if (item) return g.nope();
       return wrong();
     } },
-    { id: 'stick', obj: hStick, lowPriority: true, tap: async (item) => {
+    { id: 'cat', obj: hCat, lowPriority: true, tap: async (item) => {
       if (item) return g.nope();
-      return wrong();
+      return wrong('vg.dogCat');
+    } },
+    { id: 'bowl', obj: hBowl, lowPriority: true, tap: async (item) => {
+      if (item) return g.nope();
+      return g.say('vg.bowl');
     } },
     { id: 'dog', obj: hDog, view: 'dog', when: () => !g.flag('vg.d3'), tap: async (item) => {
       if (item) return g.nope();
-      if (step() === 2) return g.say('vg.dogPet');
-      return g.say(step() === 0 ? 'vg.dog0' : 'vg.dog1');
+      if (step() === 3) {
+        await g.view('pet', 0.9);
+        return g.say('vg.dogPet');
+      }
+      return g.say('vg.dog' + Math.min(step(), 2));
     } },
     { id: 'case', obj: hCase, when: () => !!g.flag('vg.d3'), tap: async (item) => {
       if (item) return g.nope();
@@ -519,6 +626,7 @@ export function createVgCane(g: Game): Location {
     } },
   ];
 
+  const petPos = new THREE.Vector3(0.42, scTop + 0.62, 0.3).add(new THREE.Vector3(-headDir.z, 0, headDir.x).multiplyScalar(0.75));
   return {
     id: 'vg_cane',
     nameKey: 'place.vgCane',
@@ -529,15 +637,27 @@ export function createVgCane(g: Game): Location {
     exitTo: 'vg_vetrina',
     views: {
       main: { pos: [0.2, 1.7, 3.6], look: [0.2, 0.6, -0.4], yaw: 60, pitch: 18, fov: 62 },
-      dog: { pos: [0.9, 1.25, 1.75], look: [0.4, 0.3, 0.3], parent: 'main', yaw: 25, pitch: 15 },
+      dog: { pos: [0.9, 1.35, 1.85], look: [0.4, scTop + 0.15, 0.3], parent: 'main', yaw: 25, pitch: 15 },
+      pet: { pos: petPos.toArray() as [number, number, number], look: [0.42, scTop + 0.15, 0.3], parent: 'main', yaw: 10, pitch: 8, fov: 50 },
+      box: { pos: [1.9, 1.2, 1.9], look: [2.5, 0.25, 0.9], parent: 'main', yaw: 25, pitch: 15 },
     },
     hotspots,
     interactions,
     update: (dt, time) => {
       dog.update(dt, time);
       motes.update(dt, time);
-      bubble.position.y = 1.35 + Math.sin(time * 1.2) * 0.04;
+      bubble.position.y = scTop + 1.3 + Math.sin(time * 1.2) * 0.04;
       bub.material.rotation = Math.sin(time * 0.8) * 0.05;
+      for (let i = hearts.length - 1; i >= 0; i--) {
+        const h = hearts[i];
+        h.userData.t += dt;
+        h.position.y += dt * 0.25;
+        (h.material as THREE.SpriteMaterial).opacity = Math.max(0, 1 - h.userData.t / 1.2);
+        if (h.userData.t > 1.2) {
+          scene.remove(h);
+          hearts.splice(i, 1);
+        }
+      }
     },
     enter: async () => {
       sync();

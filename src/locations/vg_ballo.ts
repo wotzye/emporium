@@ -101,7 +101,8 @@ export function createVgBallo(g: Game): Location {
   }
   tbl.position.set(5.6, 0, -5.4);
   scene.add(tbl);
-  // the door to the cloakroom: a velvet curtain under a small sign
+  // the door to the cloakroom, back left: a velvet curtain under a small sign
+  const CLX = -5.4, CLZ = -D / 2 + 0.06;
   const cloak = new THREE.Group();
   cloak.add(rbox(1.6, 2.7, 0.1, 0.02, GOLD(), 0, 1.35, 0));
   const cc = drapedSheet(1.4, 2.5, 0.12);
@@ -111,14 +112,20 @@ export function createVgBallo(g: Game): Location {
   const cs = textPlane([t('vg.cloakSign')], 1.2, 0.26, { bg: '#1a1410', fg: '#d8b860', size: 64, px: 96, font: "italic 64px 'Times New Roman', serif" });
   cs.position.set(0, 2.95, 0.06);
   cloak.add(cs);
-  cloak.position.set(-W / 2 + 0.06, 0, 3.5);
-  cloak.rotation.y = Math.PI / 2;
+  const cloakL = new THREE.PointLight(0xffd8a0, 4, 4, 1.6);
+  cloakL.position.set(0, 2.6, 0.8);
+  cloak.add(cloakL);
+  cloak.position.set(CLX, 0, CLZ);
   scene.add(cloak);
-  // the silver tray with the invitation, by the entrance
-  const stand = new THREE.Group();
-  stand.add(cyl(0.05, 0.08, 1.0, GOLD(), 0, 0.5, 0, 10));
-  stand.add(cyl(0.24, 0.22, 0.02, mat(0xc8c8c8, { metalness: 0.9, roughness: 0.2 }), 0, 1.01, 0, 28));
-  const card = mesh(new THREE.PlaneGeometry(0.18, 0.12), new THREE.MeshStandardMaterial({ map: canvasTex(256, 170, (c, w, h) => {
+  // the lectern with the dress code, on the right, under its own little lamp
+  const LX = 3.6, LZ = 1.4;
+  const lectern = new THREE.Group();
+  const lw = woodMaterial({ base: '#3a2416' });
+  lectern.add(lathe([[0.001, 0], [0.22, 0], [0.2, 0.05], [0.06, 0.1], [0.05, 1.0], [0.08, 1.05], [0.001, 1.05]], lw, 0, 0, 0, 20));
+  const top = rbox(0.5, 0.04, 0.38, 0.01, lw, 0, 1.12, 0);
+  top.rotation.x = 0.45;
+  lectern.add(top);
+  const codeCard = mesh(new THREE.PlaneGeometry(0.36, 0.26), new THREE.MeshStandardMaterial({ map: canvasTex(256, 186, (c, w, h) => {
     c.fillStyle = '#f2ead8';
     c.fillRect(0, 0, w, h);
     c.strokeStyle = '#b08a40';
@@ -127,66 +134,82 @@ export function createVgBallo(g: Game): Location {
     c.fillStyle = '#3a2a1a';
     c.font = "italic 30px 'Times New Roman', serif";
     c.textAlign = 'center';
-    c.fillText('Gran Ballo', w / 2, 80);
+    c.fillText('Dress code', w / 2, 70);
     c.font = "20px 'Times New Roman', serif";
-    c.fillText('— invito —', w / 2, 115);
-  }), roughness: 0.6 }), 0, 1.03, 0, false);
-  card.rotation.x = -Math.PI / 2;
-  card.rotation.z = 0.3;
-  stand.add(card);
-  stand.position.set(-3.4, 0, 5.4);
-  scene.add(stand);
+    c.fillText('— Gran Ballo —', w / 2, 110);
+    for (let k = 0; k < 3; k++) c.fillRect(60, 130 + k * 14, w - 120, 3);
+  }), roughness: 0.6 }), 0, 1.15, 0.01, false);
+  codeCard.rotation.x = -Math.PI / 2 + 0.45;
+  lectern.add(codeCard);
+  lectern.position.set(LX, 0, LZ);
+  lectern.rotation.y = -0.5;
+  scene.add(lectern);
+  const lecL = new THREE.SpotLight(0xfff0d0, 14, 5, 0.35, 0.5, 1.4);
+  lecL.position.set(LX, H - 0.5, LZ + 0.4);
+  lecL.target = lectern;
+  scene.add(lecL);
 
-  // ---------------- the guests ----------------
+  // ---------------- the guests: couples in the waltz hold, two who only watch ----------------
   type Guest = ReturnType<typeof realGuest>;
-  const guests: { p: Guest; base: THREE.Vector3; pair: number; side: number }[] = [];
-  const couples: [number, number][] = [[-2.2, -1.5], [2.2, -1.2], [-1.6, 2.2], [2.4, 2.6], [0, -3.8]];
+  const pairs: { g: THREE.Group; ps: Guest[]; i: number }[] = [];
+  const watchers: Guest[] = [];
+  const NP = 5;
   const tones = [['#111111', '#6a1a2a'], ['#1a1a24', '#1a3a5a'], ['#111111', '#c8b88a'], ['#22201c', '#2a4a2a'], ['#111111', '#5a2a5a']];
   if (realCharacters()) {
-    couples.forEach(([x, z], i) => {
-      const man = realGuest({ female: false, cloth: tones[i][0], hair: i % 2 ? 'hairParted' : 'hairBuzzed' });
-      const wom = realGuest({ female: true, cloth: tones[i][1], gown: tones[i][1], hair: i % 2 ? 'hairBuns' : 'hairLong', hairColor: [0x2a2622, 0x6a4a2a, 0x1a1412, 0x8a6a4a, 0x2a2622][i] });
-      for (const [p, side] of [[man, -1], [wom, 1]] as const) {
+    for (let i = 0; i < NP; i++) {
+      const pg = new THREE.Group();
+      const man = realGuest({ female: false, cloth: tones[i][0], hair: i % 2 ? 'hairParted' : 'hairBuzzed', dance: 'lead' });
+      const wom = realGuest({ female: true, cloth: tones[i][1], gown: tones[i][1], hair: i % 2 ? 'hairBuns' : 'hairLong', hairColor: [0x2a2622, 0x6a4a2a, 0x1a1412, 0x8a6a4a, 0x2a2622][i], dance: 'follow' });
+      man.group.position.z = -0.19;
+      wom.group.position.z = 0.19;
+      wom.group.rotation.y = Math.PI;
+      for (const p of [man, wom]) {
         p.group.traverse((o) => (o.userData.noPick = true));
-        scene.add(p.group);
-        guests.push({ p, base: new THREE.Vector3(x, 0, z), pair: i, side });
+        pg.add(p.group);
       }
-    });
-    // two who just watch, by the columns
-    for (const [x, z, f] of [[-4.0, -4.2, true], [4.1, 0.6, false]] as const) {
+      scene.add(pg);
+      pairs.push({ g: pg, ps: [man, wom], i });
+    }
+    for (const [x, z, f] of [[-4.0, -4.2, true], [4.1, -2.4, false]] as const) {
       const p = realGuest({ female: f, cloth: f ? '#3a2a4a' : '#141414', gown: '#3a2a4a' });
       p.group.traverse((o) => (o.userData.noPick = true));
       p.group.position.set(x, 0, z);
+      p.group.rotation.y = x < 0 ? 0.6 : -0.6;
       scene.add(p.group);
-      guests.push({ p, base: new THREE.Vector3(x, 0, z), pair: -1, side: 0 });
+      watchers.push(p);
     }
   }
-  // the big suitcase in the middle: only once he is dressed
+  // the big suitcase in the middle: only once he is dressed properly
   const big = suitcase(1.5, 4, 0.6);
-  big.position.set(0, 0, 0.6);
+  big.position.set(0, 0, -0.4);
   big.rotation.y = 0.4;
   scene.add(big);
   const bigL = new THREE.SpotLight(0xfff0d0, 0, 9, 0.35, 0.6, 1.4);
-  bigL.position.set(0, H - 0.2, 0.6);
+  bigL.position.set(0, H - 0.2, -0.4);
   bigL.target = big;
   scene.add(bigL);
 
-  const hTray = hitBox(0.6, 1.2, 0.6, -3.4, 0.6, 5.4, 'tray');
-  const hCloak = hitBox(0.4, 2.7, 1.6, -W / 2 + 0.2, 1.35, 3.5, 'cloak');
-  const hBig = hitBox(1.7, 1.0, 1.2, 0, 0.5, 0.6, 'big');
+  const hLectern = hitBox(0.7, 1.3, 0.7, LX, 0.65, LZ, 'lectern');
+  const hCloak = hitBox(1.6, 2.7, 0.4, CLX, 1.35, CLZ + 0.2, 'cloak');
+  const hBig = hitBox(1.7, 1.0, 1.2, 0, 0.5, -0.4, 'big');
   const hGram = hitBox(0.8, 1.5, 0.8, 5.6, 0.75, -5.4, 'gram');
-  scene.add(hTray, hCloak, hBig, hGram);
-  const camPos = new THREE.Vector3(-1.5, 1.6, 6.2);
+  scene.add(hLectern, hCloak, hBig, hGram);
+  const camPos = new THREE.Vector3(0, 1.6, 6.6);
+  const RIGHT = 'tux,shirtwhite,bowblack,patent';
+  const outfitOk = () => g.flag('vg.outfit') === RIGHT;
   const sync = () => {
     const dressed = !!g.flag('vg.d2');
     big.visible = dressed;
     bigL.intensity = dressed ? 40 : 0;
-    guests.forEach((q) => q.p.setStare(dressed ? 0 : 1));
+    // naked: everybody stares; badly dressed: they still look, less
+    const st = dressed ? 0 : g.flag('vg.outfit') ? 0.6 : 1;
+    pairs.forEach((q) => q.ps.forEach((p) => p.setStare(st)));
+    watchers.forEach((p) => p.setStare(dressed ? 0 : 1));
   };
   sync();
 
   const hotspots: Hotspot[] = [
-    { id: 'tray', obj: hTray, view: 'tray', tap: async (item) => {
+    { id: 'lectern', obj: hLectern, view: 'lectern', tap: async (item) => {
       if (item) return g.nope();
       g.audio.sfx('paper');
       await g.ui.doc(t('vg.inviteTitle'), t('vg.invite'));
@@ -196,8 +219,9 @@ export function createVgBallo(g: Game): Location {
         await g.say([{ who: 'diego', key: 'vg.inviteAfter' }]);
       }
     } },
-    { id: 'cloak', obj: hCloak, exit: () => true, tap: async (item) => {
+    { id: 'cloak', obj: hCloak, exit: () => !g.flag('vg.d2'), tap: async (item) => {
       if (item) return g.nope();
+      if (g.flag('vg.d2')) return g.say('vg.railsDone');
       g.audio.sfx('sheet');
       return g.go('vg_guardaroba');
     } },
@@ -214,64 +238,65 @@ export function createVgBallo(g: Game): Location {
     } },
   ];
 
-  let musicT = 0;
+  let stopMusic: (() => void) | null = null;
   return {
     id: 'vg_ballo',
     nameKey: 'place.vgBallo',
     next: ['vg_guardaroba', 'vg_cane'],
     scene,
-    drone: 'map',
+    drone: 'none',
     startView: 'main',
     exitTo: 'vg_vetrina',
     views: {
-      main: { pos: camPos.toArray() as [number, number, number], look: [0.6, 1.4, -2], yaw: 60, pitch: 18, fov: 62 },
-      tray: { pos: [-3.0, 1.7, 6.3], look: [-3.4, 1.0, 5.4], parent: 'main', yaw: 25, pitch: 15 },
-      big: { pos: [0.4, 1.8, 3.6], look: [0, 0.5, 0.6], parent: 'main', yaw: 25, pitch: 15 },
+      main: { pos: camPos.toArray() as [number, number, number], look: [0, 1.3, -2], yaw: 60, pitch: 18, fov: 62 },
+      lectern: { pos: [LX - 0.9, 1.75, LZ + 1.3], look: [LX, 1.1, LZ], parent: 'main', yaw: 25, pitch: 15 },
+      big: { pos: [0.4, 1.8, 2.6], look: [0, 0.5, -0.4], parent: 'main', yaw: 25, pitch: 15 },
     },
     hotspots,
     update: (dt, time) => {
       const dressed = !!g.flag('vg.d2');
-      // the dancers: when he's dressed they waltz around the suitcase; naked, they freeze and stare
-      guests.forEach((q) => {
-        if (q.pair < 0) {
-          q.p.update(dt, time, g.engine.camera);
-          return;
+      // the waltz: a slow turn around the hall, each couple turning gently on itself; when they
+      // stare at him they stop where they are
+      pairs.forEach((q) => {
+        if (dressed || g.flag('vg.outfit')) {
+          const a = time * 0.09 + q.i * ((Math.PI * 2) / NP);
+          const R = 2.5 + (q.i % 2) * 0.5;
+          q.g.position.set(Math.cos(a) * R, 0, -0.4 + Math.sin(a) * R * 0.8);
+          q.g.rotation.y = -a + Math.sin(time * 0.9 + q.i) * 0.6;
         }
-        const c = q.base.clone();
-        let rot = 0;
-        if (dressed) {
-          const a = time * 0.35 + q.pair * ((Math.PI * 2) / couples.length);
-          const R = 3.2 + (q.pair % 2) * 0.6;
-          c.set(Math.cos(a) * R, 0, 0.6 + Math.sin(a) * R);
-          const spin = time * 2.2 + q.pair;
-          c.x += Math.cos(spin) * 0.22 * q.side;
-          c.z += Math.sin(spin) * 0.22 * q.side;
-          rot = -spin + (q.side > 0 ? Math.PI / 2 : -Math.PI / 2);
-        } else {
-          c.x += q.side * 0.25;
-          const to = camPos.clone().sub(c);
-          rot = Math.atan2(to.x, to.z);
+        if (!dressed && !g.flag('vg.outfit')) {
+          // naked: frozen, turned towards him
+          const to = camPos.clone().sub(q.g.position);
+          const want = Math.atan2(to.x, to.z) + Math.PI / 2;
+          q.g.rotation.y += (((want - q.g.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 2);
         }
-        q.p.group.position.lerp(c, Math.min(1, dt * 3));
-        q.p.group.rotation.y += (((rot - q.p.group.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 4);
-        q.p.update(dt, time, g.engine.camera);
+        q.ps.forEach((p) => p.update(dt, time, g.engine.camera));
       });
+      watchers.forEach((p) => p.update(dt, time, g.engine.camera));
       chand.forEach((l, i) => (l.intensity = 26 * (0.96 + Math.sin(time * 3 + i * 2) * 0.03)));
-      musicT += dt;
     },
     enter: async () => {
       sync();
-      guests.forEach((q) => q.p.group.position.copy(q.base));
+      stopMusic = g.audio.loop('gramophone', { gain: 0.45 });
       if (!g.flag('vg.ballo')) {
         g.set('vg.ballo');
-        await sleep(500);
-        g.audio.sfx('bell');
+        await sleep(600);
         await g.say([{ who: 'voci', key: 'vg.naked0' }, { who: 'diego', key: 'vg.naked1' }, { who: 'diego', key: 'vg.naked2' }]);
-      } else if (g.flag('vg.d2') && !g.flag('vg.balloDressed')) {
-        g.set('vg.balloDressed');
+      } else if (g.flag('vg.outfit') && !g.flag('vg.d2')) {
         await sleep(400);
-        await g.say([{ who: 'diego', key: 'vg.dressed1' }, { who: 'diego', key: 'vg.dressed2' }]);
+        if (outfitOk()) {
+          g.set('vg.d2');
+          sync();
+          g.audio.sfx('bell');
+          await g.say([{ who: 'diego', key: 'vg.dressed1' }, { who: 'diego', key: 'vg.dressed2' }]);
+        } else {
+          await g.say([{ who: 'voci', key: 'vg.wrong0' }, { who: 'diego', key: g.flag('vg.invite') ? 'vg.wrong2' : 'vg.wrong1' }]);
+        }
       }
+    },
+    leave: () => {
+      stopMusic?.();
+      stopMusic = null;
     },
     hint: () => vgHint(g),
   };
@@ -366,19 +391,20 @@ export function createVgGuardaroba(g: Game): Location {
   scene.add(hRails, hMirror, hBell, hOut);
 
   const ROWS = [
-    { key: 'giacca', options: ['check', 'tails', 'anorak', 'tux'], right: 'tux' },
-    { key: 'collo', options: ['tie', 'bowwhite', 'bowblack', 'woolscarf'], right: 'bowblack' },
-    { key: 'scarpe', options: ['bootsW', 'patent', 'sandal', 'slipper'], right: 'patent' },
+    { key: 'giacca', options: ['check', 'tails', 'cardigan', 'tux', 'tuxwhite'], right: 'tux' },
+    { key: 'camicia', options: ['shirtflower', 'shirtwhite', 'tshirt', 'shirtcheck'], right: 'shirtwhite' },
+    { key: 'collo', options: ['tie', 'bowwhite', 'foulard', 'bowblack', 'woolscarf'], right: 'bowblack' },
+    { key: 'scarpe', options: ['bootsW', 'brogue', 'patent', 'sandal', 'slipper'], right: 'patent' },
   ];
   const hotspots: Hotspot[] = [
     { id: 'rails', obj: hRails, view: 'rails', tap: async (item) => {
       if (item) return g.nope();
       if (g.flag('vg.d2')) return g.say('vg.railsDone');
-      if (!g.flag('vg.invite')) return g.say([{ who: 'diego', key: 'vg.railsNoInvite' }]);
-      const ok = await dressUp(g.ui, t('vg.dressTitle'), t('vg.dressText'), ROWS, { pick: () => g.audio.sfx('sheet'), wrong: () => g.audio.sfx('wrong'), ok: () => g.audio.sfx('unlock') });
+      const out: Record<string, string> = {};
+      const ok = await dressUp(g.ui, t('vg.dressTitle'), t('vg.dressText'), ROWS, { pick: () => g.audio.sfx('sheet'), wrong: () => g.audio.sfx('wrong'), ok: () => g.audio.sfx('sheet') }, out);
       if (!ok) return;
-      g.set('vg.d2');
-      await g.say([{ who: 'diego', key: 'vg.dressOk' }]);
+      g.set('vg.outfit', ROWS.map((r) => out[r.key]).join(','));
+      await g.say([{ who: 'diego', key: 'vg.dressOn' }]);
       return g.go('vg_ballo');
     } },
     { id: 'mirror', obj: hMirror, lowPriority: true, tap: async (item) => {
