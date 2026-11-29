@@ -265,6 +265,11 @@ export class UI {
   }
 
   // ---------------- modals ----------------
+  /** a modal panel for the mini-games (returns the function that closes it) */
+  popup(title: string, body: HTMLElement, onClose?: () => void) {
+    return this.openModal(title, body, onClose);
+  }
+
   private openModal(title: string, body: HTMLElement, onClose?: () => void) {
     this.modal.innerHTML = '';
     const p = el('div', 'panel');

@@ -12,7 +12,7 @@ import { prop } from '../models';
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** part two is on once the crypt is done; over once Bruno is at peace */
-export const act2 = (g: Game) => !!g.flag('ch.done');
+export const act2 = (g: Game) => !!g.flag('vg.cellaKey');
 export const brunoFreed = (g: Game) => !!g.flag('m2.done');
 
 /** the weight of the last delivery, written in the ledger: the scale gives up the key at 3.7 kg */

@@ -44,6 +44,13 @@ import { createMacCella } from './locations/mac_cella';
 import { createMacCantina } from './locations/mac_cantina';
 import { createValigiaBottega } from './locations/valigia_bottega';
 import { createValigiaSogno } from './locations/valigia_sogno';
+import { createVgVicolo } from './locations/vg_vicolo';
+import { createVgVetrina } from './locations/vg_vetrina';
+import { createVgStazione } from './locations/vg_stazione';
+import { createVgVagone } from './locations/vg_vagone';
+import { createVgBallo, createVgGuardaroba } from './locations/vg_ballo';
+import { createVgCane } from './locations/vg_cane';
+import { createVgCella } from './locations/vg_cella';
 
 const root = document.getElementById('app')!;
 const game = new Game(root);
@@ -55,6 +62,14 @@ game.register('mac_cella', createMacCella);
 game.register('mac_cantina', createMacCantina);
 game.register('valigia_bottega', createValigiaBottega);
 game.register('valigia_sogno', createValigiaSogno);
+game.register('vg_vicolo', createVgVicolo);
+game.register('vg_vetrina', createVgVetrina);
+game.register('vg_stazione', createVgStazione);
+game.register('vg_vagone', createVgVagone);
+game.register('vg_ballo', createVgBallo);
+game.register('vg_guardaroba', createVgGuardaroba);
+game.register('vg_cane', createVgCane);
+game.register('vg_cella', createVgCella);
 game.register('barbiere', createBarbiere);
 game.register('barbiere_retro', createBarbiereRetro);
 game.register('barbiere_cantina', createBarbiereCantina);
@@ -110,7 +125,7 @@ game.engine.renderer.domElement.addEventListener('webglcontextlost', (e) => {
 });
 
 /** shown in a corner of the title screen, so you can tell which version the phone is running */
-const VERSION = 'v0.28.1';
+const VERSION = 'v0.29';
 
 /** EmporiumEscape presents: the logo out of the dark, a bell, then the title */
 function splash(): Promise<void> {

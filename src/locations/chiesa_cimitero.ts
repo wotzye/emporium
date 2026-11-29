@@ -151,26 +151,30 @@ export function createChiesaCimitero(g: Game): Location {
 
   const lisa = lisaGhostAt(scene, lX + 0.9, 0, lZ + 0.4, -Math.PI / 2 - 0.4);
 
-  // ---------------- the gravedigger's shed (right, by the wall, lit by a lantern) ----------------
-  // hollow: back and side walls, a roof, and a front wall with the doorway (facing the middle)
-  const shX = 4.95, shZ = -1.3;
+  // ---------------- the gravedigger's shed (at the back, right, facing you, lit by a lantern) ----------------
+  // built facing -x in its own group, then turned to face the gate; hollow, with the doorway in front
+  const shX = 4.2, shZ = -5.1;
+  const shed = new THREE.Group();
+  shed.position.set(shX, 0, shZ);
+  shed.rotation.y = Math.PI / 2;
+  scene.add(shed);
   const shWood = woodMaterial({ base: '#4a3a2a', plank: true });
   const shIn = mat(0x1a1612, { roughness: 1, side: THREE.DoubleSide });
-  scene.add(rbox(0.05, 1.9, 1.2, 0.01, shWood, shX + 0.55, 0.95, shZ)); // back
-  for (const dz of [-0.6, 0.6]) scene.add(rbox(1.1, 1.9, 0.05, 0.01, shWood, shX, 0.95, shZ + dz)); // sides
-  for (const dz of [-0.4, 0.4]) scene.add(rbox(0.05, 1.9, 0.4, 0.01, shWood, shX - 0.55, 0.95, shZ + dz)); // front, either side of the door
-  scene.add(rbox(0.05, 0.4, 0.4, 0.01, shWood, shX - 0.55, 1.7, shZ)); // over the door
-  scene.add(mesh(new THREE.PlaneGeometry(1.05, 1.15), shIn, shX, 0.005, shZ, false).rotateX(-Math.PI / 2));
-  const shRoof = rbox(1.35, 0.08, 1.45, 0.01, mat(0x2a2826, { roughness: 1 }), shX, 1.95, shZ);
+  shed.add(rbox(0.05, 1.9, 1.2, 0.01, shWood, 0.55, 0.95, 0)); // back
+  for (const dz of [-0.6, 0.6]) shed.add(rbox(1.1, 1.9, 0.05, 0.01, shWood, 0, 0.95, dz)); // sides
+  for (const dz of [-0.4, 0.4]) shed.add(rbox(0.05, 1.9, 0.4, 0.01, shWood, -0.55, 0.95, dz)); // front, either side of the door
+  shed.add(rbox(0.05, 0.4, 0.4, 0.01, shWood, -0.55, 1.7, 0)); // over the door
+  shed.add(mesh(new THREE.PlaneGeometry(1.05, 1.15), shIn, 0, 0.005, 0, false).rotateX(-Math.PI / 2));
+  const shRoof = rbox(1.35, 0.08, 1.45, 0.01, mat(0x2a2826, { roughness: 1 }), 0, 1.95, 0);
   shRoof.rotation.z = 0.12;
-  scene.add(shRoof);
+  shed.add(shRoof);
   const shDoor = new THREE.Group();
   shDoor.userData.passThrough = true;
-  shDoor.position.set(shX - 0.58, 0, shZ - 0.2);
+  shDoor.position.set(-0.58, 0, -0.2);
   shDoor.add(rbox(0.04, 1.5, 0.4, 0.01, woodMaterial({ base: '#5a4630', plank: true }), 0, 0.75, 0.2));
   const shLock = rbox(0.05, 0.07, 0.03, 0.006, mat(0x6b5c3a, { metalness: 0.8 }), -0.03, 0.85, 0.36);
   shDoor.add(shLock);
-  scene.add(shDoor);
+  shed.add(shDoor);
   const shedOpen = () => !!g.flag('ch.shed');
   if (shedOpen()) {
     shDoor.rotation.y = -1.4;
@@ -178,36 +182,38 @@ export function createChiesaCimitero(g: Game): Location {
   }
   // a lantern on a hook by the door, so you can find the shed in the dark
   const lantern = prop('lantern', { height: 0.3 }) ?? mesh(new THREE.BoxGeometry(0.12, 0.2, 0.12), new THREE.MeshBasicMaterial({ color: 0xffe0a0 }), 0, 0.1, 0);
-  lantern.position.set(shX - 0.62, 1.55, shZ + 0.38);
+  lantern.position.set(-0.62, 1.55, 0.38);
   lantern.traverse((o) => (o.userData.noPick = true));
-  scene.add(lantern);
-  const lanternL = new THREE.PointLight(0xffd090, 2.2, 5, 1.5);
-  lanternL.position.set(shX - 0.8, 1.7, shZ + 0.38);
-  scene.add(lanternL);
+  shed.add(lantern);
+  const lanternL = new THREE.PointLight(0xffd090, 2.4, 6, 1.5);
+  lanternL.position.set(-0.85, 1.7, 0.38);
+  shed.add(lanternL);
   // inside, leaning against the back wall: the shovel
   const shovel = new THREE.Group();
   const spade = prop('spadeM', { height: 1.05, rot: [-Math.PI / 2, 0, 0], grey: 0.9 });
   if (spade) {
     spade.updateMatrixWorld(true);
     const sz = new THREE.Box3().setFromObject(spade, true).getSize(new THREE.Vector3());
-    // whatever way the model was authored: make it stand about a metre tall
     if (sz.y < 0.5) spade.rotation.x = Math.PI / 2;
     shovel.add(spade);
   } else {
     shovel.add(cyl(0.015, 0.015, 1.0, woodMaterial({ base: '#6a5038' }), 0, 0.6, 0, 6));
     shovel.add(rbox(0.2, 0.26, 0.015, 0.01, mat(0x5a5a58, { metalness: 0.7, roughness: 0.5 }), 0, 0.12, 0));
   }
-  shovel.position.set(shX + 0.25, 0, shZ + 0.05);
+  shovel.position.set(0.25, 0, 0.05);
   shovel.rotation.z = 0.18;
   shovel.visible = shedOpen() && !g.flag('ch.shovel');
-  scene.add(shovel);
+  shed.add(shovel);
   const shedLight = new THREE.PointLight(0xffd9a0, shedOpen() ? 1.2 : 0, 2.2, 1.6);
-  shedLight.position.set(shX - 0.1, 1.5, shZ);
-  scene.add(shedLight);
+  shedLight.position.set(-0.1, 1.5, 0);
+  shed.add(shedLight);
   const shSign = textPlane([t('ch.shedSign')], 0.5, 0.1, { bg: '#8a857a', fg: '#1a1814', size: 26, px: 64 });
-  shSign.position.set(shX - 0.585, 1.82, shZ);
+  shSign.position.set(-0.585, 1.82, 0);
   shSign.rotation.y = -Math.PI / 2;
-  scene.add(shSign);
+  shed.add(shSign);
+  const hShed = hitBox(0.3, 1.6, 1.2, -0.6, 0.8, 0, 'shed');
+  const hShovel = hitBox(0.6, 1.2, 0.6, 0.15, 0.6, 0.05, 'shovel');
+  shed.add(hShed, hShovel);
 
   // ---------------- the chapel over the crypt (back left) ----------------
   const cX = -3.6, cZ = -4.9;
@@ -238,7 +244,7 @@ export function createChiesaCimitero(g: Game): Location {
   scene.add(chapelLamp);
 
   // ---------------- more of the dead, at the back; pigeons on the wall ----------------
-  for (const [x, z, r, sc] of [[0.6, -5.3, 0.1, 1.0], [4.4, -5.3, -0.15, 1.1], [4.6, -3.0, -1.2, 0.95], [-5.0, -2.2, 1.3, 1.0]] as const) {
+  for (const [x, z, r, sc] of [[0.6, -5.3, 0.1, 1.0], [4.6, -3.0, -1.2, 0.95], [-5.0, -2.2, 1.3, 1.0]] as const) {
     const gv = prop('graves', { width: 1.3 * sc, turn: r, grey: 0.9 });
     if (!gv) break;
     gv.position.set(x, 0, z);
@@ -268,10 +274,8 @@ export function createChiesaCimitero(g: Game): Location {
   });
   const hCross = hitBox(0.8, 1.1, 1.6, lX, 0.55, lZ + 0.4, 'cross');
   const hCrypt = hitBox(1.0, 1.9, 0.4, cX, 0.95, chapelFront + 0.05, 'crypt');
-  const hShed = hitBox(0.3, 1.6, 1.2, shX - 0.6, 0.8, shZ, 'shed');
-  const hShovel = hitBox(0.6, 1.2, 0.6, shX + 0.15, 0.6, shZ + 0.05, 'shovel');
   const hCoffin = hitBox(0.7, 0.3, 1.4, lX, 0.1, lZ + 0.6, 'coffin');
-  scene.add(hShed, hShovel, hCoffin);
+  scene.add(hCoffin);
   const hBack = hitBox(2.0, 2.2, 0.3, 0, 1.1, 4.0, 'back');
   scene.add(hGate, hCross, hCrypt, hBack);
   const say = (k: string) => g.say(k);
@@ -453,7 +457,7 @@ export function createChiesaCimitero(g: Game): Location {
       graves: { pos: [-1.0, 1.6, 1.0], look: [-1.2, 0.5, -2.5], parent: 'main', yaw: 35, pitch: 15 },
       lisa: { pos: [lX - 0.15, 1.5, lZ + 1.8], look: [lX, 0.42, lZ + 0.3], parent: 'main', yaw: 20, pitch: 15, fov: 55 },
       chapel: { pos: [cX + 0.6, 1.6, chapelFront + 2.2], look: [cX, 1.2, chapelFront], parent: 'main', yaw: 20, pitch: 12 },
-      shed: { pos: [shX - 2.3, 1.55, shZ + 0.3], look: [shX, 0.8, shZ], parent: 'main', yaw: 20, pitch: 12 },
+      shed: { pos: [shX - 0.3, 1.6, shZ + 2.6], look: [shX, 0.8, shZ], parent: 'main', yaw: 20, pitch: 12 },
     },
     hotspots,
     interactions,

@@ -807,3 +807,57 @@ export function realOttavio(): Character & { setOpacity: (v: number) => void; se
     },
   };
 }
+
+// ======================================================================
+/**
+ * A guest in a dream: a man in black tie or a woman in a long gown (or a passenger in a coat),
+ * arms down, head that can turn to look at you. `stare` 0..1 blends from looking ahead to glaring.
+ */
+export function realGuest(o: { female: boolean; cloth: string; hair?: string; hairColor?: number; gown?: string; scale?: number; lean?: number }) {
+  const { g, body, b } = base(o.female ? 'female' : 'male', o.scale ?? (o.female ? 0.9 : 0.97));
+  dress(body, { cloth: o.cloth, clothRough: 0.8, puff: o.female ? 0.008 : 0.01, skinTint: '#e4ddd4', skinBright: 1, bare: o.female ? /^lowerarm_/ : undefined, face: { sockets: 0.4, gaunt: 0.2 } });
+  attachHair(body, (o.hair ?? (o.female ? 'hairBuns' : 'hairParted')) as Parameters<typeof attachHair>[1], o.hairColor ?? 0x2a2622);
+  for (const side of ['l', 'r'] as const) armDown(b, side, o.female ? 0.07 : 0.11, 0.04, 0.1);
+  if (o.lean) turnWorld(b.spine_02, X, o.lean);
+  saveRest(b);
+  const pe = wp(b.pelvis);
+  const sh = wp(b.upperarm_l).y;
+  const clothM = new THREE.MeshStandardMaterial({ color: new THREE.Color(o.gown ?? o.cloth), roughness: o.female ? 0.5 : 0.85, metalness: o.female ? 0.05 : 0, side: THREE.DoubleSide });
+  if (o.female) {
+    const gown = lathe([[0.001, 0.0], [0.34, 0.0], [0.28, 0.25], [0.2, pe.y - 0.05], [0.16, pe.y + 0.12], [0.16, pe.y + 0.2], [0.225, sh - 0.16], [0.2, sh - 0.05], [0.11, sh - 0.01]], clothM, 0, 0, pe.z, 32);
+    gown.scale.z = 0.95;
+    g.add(gown);
+  } else {
+    // a jacket over the body (it hides the anatomy), loose trousers, the white shirt front
+    const jacket = lathe([[0.19, pe.y - 0.2], [0.21, pe.y - 0.05], [0.2, pe.y + 0.1], [0.225, sh - 0.16], [0.25, sh - 0.05], [0.18, sh + 0.02], [0.075, sh + 0.05]], clothM, 0, 0, pe.z, 28);
+    jacket.scale.z = 0.72;
+    g.add(jacket);
+    // the shirt front between the lapels: a V, and the bow tie at the top
+    const hV = sh - pe.y - 0.06;
+    const vGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.065, hV / 2, 0), new THREE.Vector3(0, -hV / 2, 0), new THREE.Vector3(0.065, hV / 2, 0)]);
+    vGeo.computeVertexNormals();
+    const shirt = new THREE.Mesh(vGeo, new THREE.MeshStandardMaterial({ color: 0xe8e4dc, roughness: 0.6, side: THREE.DoubleSide }));
+    shirt.position.set(0, pe.y + 0.06 + hV / 2, pe.z + 0.235 * 0.72);
+    shirt.rotation.x = -0.18;
+    g.add(shirt);
+    const bow = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.025, 0.02), new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.5 }));
+    bow.position.set(0, sh + 0.0, pe.z + 0.2 * 0.72 + 0.01);
+    g.add(bow);
+    for (const s of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.07, pe.y - 0.08, 14, 1, true), clothM);
+      leg.position.set(s * 0.09, (pe.y - 0.08) / 2 + 0.08, pe.z);
+      g.add(leg);
+    }
+  }
+  const look = makeLook(b.Head, g, 0.9, 0.35);
+  let stare = 0;
+  return {
+    group: g,
+    setStare: (v: number) => (stare = v),
+    update: (_dt: number, t: number, camera: THREE.Camera) => {
+      if (stare > 0.01) look(camera, 0.08 * stare);
+      else restore(b.Head);
+      g.position.y = Math.sin(t * 1.1 + g.id) * 0.004;
+    },
+  };
+}

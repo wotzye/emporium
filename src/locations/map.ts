@@ -270,7 +270,7 @@ export function createMap(g: Game): Location {
   };
   const isOpen: Record<string, boolean> = {
     emporio: true,
-    macelleria: (!!g.flag('metMerchant') && !g.flag('fledButcher')) || (!!g.flag('ch.done') && !g.flag('m2.done')),
+    macelleria: (!!g.flag('metMerchant') && !g.flag('fledButcher')) || (!!g.flag('vg.cellaKey') && !g.flag('m2.done')),
     barbiere: !!g.flag('fledButcher') && (!g.flag('placedRazor') || stillNeeded.barbiere),
     ada: !!g.flag('fledButcher') && (!g.flag('placedGlasses') || stillNeeded.ada),
     orologeria: !!g.flag('fledButcher') && (!g.flag('placedWatch') || stillNeeded.orologeria),
@@ -401,7 +401,7 @@ export function createMap(g: Game): Location {
         tap: async () => {
           if (!g.flag('metMerchant')) return g.say('map.notYet');
           if (g.flag('m2.done')) return g.say('map.butcherDone');
-          if (g.flag('fledButcher') && !g.flag('ch.done')) return g.say('map.butcherClosed');
+          if (g.flag('fledButcher') && !g.flag('vg.cellaKey')) return g.say('map.butcherClosed');
           return g.go('macelleria');
         },
       });
@@ -469,15 +469,15 @@ export function createMap(g: Game): Location {
   vs.position.set(12.2, 2.8, -3.2);
   vs.rotation.y = -Math.PI / 2;
   scene.add(vs);
-  const valigiaOpen = !!g.flag('m2.done') && !g.flag('finale');
+  const valigiaOpen = !!g.flag('ch.done') && !g.flag('finale');
   label(t('label.valigia'), 12, 5.6, -2.5, valigiaOpen, 'valigia');
   label(t('label.stazione'), 0, 4.6, 17, false, 'stazione');
   const vh = hitBox(2, 3, 3, 12.5, 1.5, -2.5, 'valigia');
   scene.add(vh);
   hotspots.push({ id: 'valigia', obj: vh, tap: async () => {
     if (g.flag('finale')) return g.say('map.valigiaDone');
-    if (g.flag('m2.done')) return g.go('valigia_bottega');
-    return g.say(g.flag('ch.done') ? 'map.alleyFather' : 'map.alley');
+    if (g.flag('ch.done')) return g.go('vg_vicolo');
+    return g.say('map.alley');
   } });
 
   // station at the edge
@@ -551,7 +551,7 @@ export function createMap(g: Game): Location {
     startView: 'top',
     exposure: 0.8,
     // the places you can walk into right now are prepared while you look at the square
-    next: ['emporio', ...(isOpen.macelleria ? ['macelleria'] : []), ...(isOpen.barbiere ? ['barbiere'] : []), ...(isOpen.ada ? ['ada_soggiorno'] : []), ...(isOpen.orologeria ? ['ora_bottega'] : []), ...(isOpen.fotografo ? ['foto_negozio'] : []), ...(isOpen.radio ? ['radio_negozio'] : []), ...(g.flag('m2.done') && !g.flag('finale') ? ['valigia_bottega'] : [])],
+    next: ['emporio', ...(isOpen.macelleria ? ['macelleria'] : []), ...(isOpen.barbiere ? ['barbiere'] : []), ...(isOpen.ada ? ['ada_soggiorno'] : []), ...(isOpen.orologeria ? ['ora_bottega'] : []), ...(isOpen.fotografo ? ['foto_negozio'] : []), ...(isOpen.radio ? ['radio_negozio'] : []), ...(g.flag('ch.done') && !g.flag('finale') ? ['vg_vicolo'] : [])],
     views: {
       top: { pos: [0, 25, 19], look: [0, 0, -0.5], yaw: 14, pitch: 8, fov: 48 },
     },
@@ -586,9 +586,9 @@ export function createMap(g: Game): Location {
         g.set('demoEnd');
         await g.ui.cards(['end.1', 'end.2']);
       }
-      if (g.flag('ch.done') && !g.flag('m2.call')) {
-        g.set('m2.call');
-        await g.ui.cards(['m2card.1', 'm2card.2']);
+      if (g.flag('ch.done') && !g.flag('vg.call')) {
+        g.set('vg.call');
+        await g.ui.cards(['vgcard.1', 'vgcard.2']);
       }
       if (g.flag('m2.done') && !g.flag('demoEnd2')) {
         g.set('demoEnd2');
@@ -615,7 +615,8 @@ export function createMap(g: Game): Location {
       if (g.flag('rl.ticket') && !g.has('valve') && !g.flag('rl.valveIn')) return 'hint.map.valve';
       if (!g.flag('placedRadio')) return 'hint.map.radio';
       if (churchOpen(g) && !g.flag('ch.done')) return 'hint.map.church';
-      if (g.flag('ch.done') && !g.flag('m2.done')) return 'hint.map.butcher2';
+      if (g.flag('ch.done') && !g.flag('vg.cellaKey')) return 'hint.map.vicolo';
+      if (g.flag('vg.cellaKey') && !g.flag('m2.done')) return 'hint.map.butcher2';
       if (g.flag('finale')) return 'hint.map.end';
       if (g.flag('m2.done')) return 'hint.map.valigia';
       return 'hint.map.done';

@@ -321,3 +321,53 @@ button:active { background: rgba(255,255,255,0.08); }
 #heartpulse.beat.soft { animation-name: hbeatsoft; }
 @keyframes hbeat { 0% { opacity: 0.95; transform: translateX(-50%) scale(1.25); } 100% { opacity: 0; transform: translateX(-50%) scale(0.85); } }
 @keyframes hbeatsoft { 0% { opacity: 0.35; transform: translateX(-50%) scale(1.0); } 100% { opacity: 0; transform: translateX(-50%) scale(0.85); } }
+
+/* ---------------- mini-games of the Dream Suitcase ---------------- */
+.mg { display: grid; gap: 10px; min-width: min(86vw, 560px); }
+.mg-msg { min-height: 1.4em; text-align: center; color: var(--ink); font-size: calc(14px * var(--fs, 1.3)); font-style: italic; }
+.mg-card { display: grid; justify-items: center; gap: 3px; padding: 7px 4px 6px; background: linear-gradient(#efe8d6, #ddd3bb); color: #2a2218; border: 1px solid #8a7a5a; border-radius: 4px; box-shadow: 0 3px 8px rgba(0,0,0,0.45); transform: rotate(var(--r, 0deg)); transition: transform 0.45s ease, opacity 0.45s ease; font: inherit; cursor: pointer; }
+.mg-card svg { width: 46px; height: 46px; stroke: #2a2218; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; color: #1a1612; }
+.mg-card span { font-size: calc(10.5px * var(--fs, 1.3)); line-height: 1.1; text-align: center; }
+.mg-card.out { transform: translate(140%, -160%) rotate(40deg); opacity: 0; }
+.mg-card.nope { animation: mgnope 0.4s; }
+@keyframes mgnope { 0%, 100% { transform: rotate(var(--r, 0deg)); } 25% { transform: translateX(-6px) rotate(var(--r)); } 75% { transform: translateX(6px) rotate(var(--r)); } }
+/* the open suitcase: leather, brass corners, checked lining; the lid closes at the end */
+.mg-bag { position: relative; padding: 16px; border-radius: 12px; background: linear-gradient(135deg, #5a3a22, #3a2414 60%, #2a190d); box-shadow: inset 0 0 0 3px #2a190d, inset 0 0 0 5px #8a6a3a, 0 10px 30px rgba(0,0,0,0.6); }
+.mg-bag::before, .mg-bag::after { content: ''; position: absolute; width: 22px; height: 22px; border: 3px solid #c8a85a; border-radius: 4px; top: 4px; left: 4px; border-right: 0; border-bottom: 0; }
+.mg-bag::after { left: auto; right: 4px; border-left: 0; border-right: 3px solid #c8a85a; }
+.mg-lining { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px; border-radius: 6px; background-color: #d8cfb8; background-image: repeating-linear-gradient(0deg, rgba(90,60,40,0.12) 0 2px, transparent 2px 14px), repeating-linear-gradient(90deg, rgba(90,60,40,0.12) 0 2px, transparent 2px 14px); box-shadow: inset 0 4px 14px rgba(0,0,0,0.45); min-height: 200px; }
+.mg-lid { position: absolute; inset: 0; border-radius: 12px; background: linear-gradient(135deg, #6a4a2a, #3a2414); transform-origin: top; transform: scaleY(0); transition: transform 0.9s cubic-bezier(.6,.1,.3,1); z-index: 2; box-shadow: inset 0 0 0 5px #8a6a3a; }
+.mg-lid.shut { transform: scaleY(1); }
+/* the aisle of the carriage, seen from above: floor boards, luggage, Diego */
+.mg-board { --c: min(13vw, 62px); position: relative; width: calc(6 * var(--c)); height: calc(6 * var(--c)); margin: 0 auto; border-radius: 6px; touch-action: none; background-color: #4a3826; background-image: repeating-linear-gradient(90deg, rgba(0,0,0,0.25) 0 2px, transparent 2px calc(var(--c) / 2)); box-shadow: inset 0 0 0 4px #2a1e14, 0 8px 24px rgba(0,0,0,0.6); }
+.mg-exit { position: absolute; right: -14px; width: 14px; height: var(--c); background: linear-gradient(90deg, #c8a85a, #6a5028); border-radius: 0 6px 6px 0; }
+.mg-piece { position: absolute; margin: 3px; border-radius: 7px; transition: left 0.12s, top 0.12s; cursor: grab; background: linear-gradient(135deg, hsl(calc(20 + var(--tone, 0.5) * 25), 38%, calc(26% + var(--tone, 0.5) * 14%)), hsl(calc(20 + var(--tone, 0.5) * 25), 42%, calc(16% + var(--tone, 0.5) * 8%))); box-shadow: inset 0 0 0 2px rgba(0,0,0,0.5), inset 0 2px 0 rgba(255,255,255,0.15), 0 4px 8px rgba(0,0,0,0.5); }
+.mg-piece.drag { transition: none; cursor: grabbing; z-index: 3; filter: brightness(1.15); }
+.mg-piece.trunk { background: linear-gradient(135deg, #5a5048, #2e2822); box-shadow: inset 0 0 0 3px #1a1612, inset 0 0 0 5px #8a7a5a, 0 4px 8px rgba(0,0,0,0.5); }
+.mg-piece i { position: absolute; display: block; }
+.mg-piece .handle { width: 30%; height: 18%; left: 35%; top: 41%; border: 3px solid #c8a85a; border-radius: 10px; }
+.mg-piece[data-dir='v'] .handle { width: 30%; height: 14%; left: 35%; top: 43%; }
+.mg-piece .strap { background: rgba(0,0,0,0.35); }
+.mg-piece[data-dir='h'] .strap { width: 6px; top: 0; bottom: 0; left: 18%; }
+.mg-piece[data-dir='h'] .strap.b { left: auto; right: 18%; }
+.mg-piece[data-dir='v'] .strap { height: 6px; left: 0; right: 0; top: 18%; }
+.mg-piece[data-dir='v'] .strap.b { top: auto; bottom: 18%; }
+.mg-piece.me { background: radial-gradient(circle at 70% 50%, #d8cfb8 0 18%, transparent 19%), linear-gradient(90deg, #1e2226, #3a4048); box-shadow: inset 0 0 0 2px #c8a85a, 0 4px 10px rgba(0,0,0,0.6); }
+.mg-piece.me .head { width: 34%; height: 70%; right: 12%; top: 15%; border-radius: 50%; background: #c8b49a; box-shadow: inset -3px -3px 0 rgba(0,0,0,0.25); }
+.mg-piece.me .body { width: 46%; height: 84%; left: 10%; top: 8%; border-radius: 40% 20% 20% 40%; background: #2a2e34; }
+.mg-piece.gone { transform: translateX(160%); opacity: 0; transition: transform 0.6s ease-in, opacity 0.6s; }
+/* the wardrobe rails */
+.mg-rowlab { font-size: calc(12px * var(--fs, 1.3)); letter-spacing: 0.25em; text-transform: uppercase; color: var(--ink-dim); margin-top: 4px; }
+.mg-rail { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 14px 6px 6px; position: relative; }
+.mg-rail::before { content: ''; position: absolute; left: 0; right: 0; top: 4px; height: 4px; border-radius: 2px; background: linear-gradient(#e0c880, #8a6a2a); }
+.mg-card.hanger { position: relative; --r: 0deg; }
+.mg-card.hanger.on { outline: 3px solid #c8a85a; background: linear-gradient(#fff6dc, #e8dcbc); transform: translateY(-3px); }
+.mg-dress .mg-card svg { width: 36px; height: 36px; }
+.mg-dress .paper { padding: 10px 14px; }
+.mg-dress .actions { position: sticky; bottom: -18px; padding: 8px 0; background: #121110; }
+/* Lisa's books */
+.mg-table { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 12px 10px 18px; border-radius: 8px; background: linear-gradient(#5a4430, #3a2a1c); box-shadow: inset 0 -10px 0 #2a1e14, 0 8px 22px rgba(0,0,0,0.55); }
+.mg-pile { box-shadow: inset 0 -6px 0 rgba(0,0,0,0.35), inset 0 0 0 1px rgba(255,230,180,0.12); min-height: 200px; display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start; gap: 2px; padding-top: 10px; cursor: pointer; border-radius: 6px; background: radial-gradient(ellipse at 50% 100%, rgba(255,230,180,0.12), transparent 70%); }
+.mg-book { height: 30px; padding: 0 3px; text-overflow: ellipsis; font-size: calc(8.5px * var(--fs, 1.3)) !important; display: grid; place-items: center; border-radius: 3px 3px 2px 2px; color: #f0dca0; font-size: calc(9.5px * var(--fs, 1.3)); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; background: linear-gradient(hsl(var(--h), 32%, 26%), hsl(var(--h), 34%, 16%)); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.6), inset 0 2px 0 rgba(255,255,255,0.12), 0 2px 3px rgba(0,0,0,0.5); transition: transform 0.15s; }
+.mg-book.target { background: linear-gradient(#7a5a24, #4a3410); color: #fff0c0; box-shadow: inset 0 0 0 2px #c8a85a, 0 0 10px rgba(255,210,120,0.4); }
+.mg-book.up { transform: translateY(-14px); filter: brightness(1.25); }

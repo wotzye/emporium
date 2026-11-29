@@ -123,6 +123,10 @@ export const ITEMS: Record<string, ItemDef> = {
     id: 'suitcasekey',
     svg: s('<circle cx="9" cy="28" r="3"/><path d="M12 28 H22 M20 28 v3 M17 28 v2"/><path d="M22 26 L27 14"/><path d="M24 6 h11 v12 h-11 l-3 -6 z"/><circle cx="25.5" cy="12" r="1"/>'),
   },
+  cellakey: {
+    id: 'cellakey',
+    svg: s('<rect x="5" y="13" width="12" height="14" rx="2"/><circle cx="11" cy="20" r="2.5"/><path d="M17 20 H35 M31 20 v6 M27 20 v4 M23 20 v5"/><path d="M8 9 l3 -3 l3 3 M11 6 v4" opacity=".6"/>'),
+  },
   pnote: {
     id: 'pnote',
     svg: s('<path d="M9 13 H31 V29 H9 Z"/><path d="M13 18 H27 M13 22 H24"/><path d="M30 9 l4 -4"/>'),
