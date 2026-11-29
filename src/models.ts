@@ -123,6 +123,8 @@ const FILES = {
   candleM: 'models/candleM.glb',
   razorM: 'models/razorM.glb',
   redRadio: 'models/redRadio.glb',
+  // the dog that dreams (CC-BY 4.0, kenchoo, "Labrador Dog")
+  dog: 'models/dog.glb',
 
 } as const;
 export type ModelId = keyof typeof FILES;
