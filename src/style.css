@@ -375,3 +375,8 @@ button:active { background: rgba(255,255,255,0.08); }
 .mg-book { height: 30px; padding: 0 3px; text-overflow: ellipsis; font-size: calc(8.5px * var(--fs, 1.3)) !important; display: grid; place-items: center; border-radius: 3px 3px 2px 2px; color: #f0dca0; font-size: calc(9.5px * var(--fs, 1.3)); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; background: linear-gradient(hsl(var(--h), 32%, 26%), hsl(var(--h), 34%, 16%)); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.6), inset 0 2px 0 rgba(255,255,255,0.12), 0 2px 3px rgba(0,0,0,0.5); transition: transform 0.15s; }
 .mg-book.target { background: linear-gradient(#7a5a24, #4a3410); color: #fff0c0; box-shadow: inset 0 0 0 2px #c8a85a, 0 0 10px rgba(255,210,120,0.4); }
 .mg-book.up { transform: translateY(-14px); filter: brightness(1.25); }
+
+/* test mode (remove for the final version) */
+.testmenu { display: grid; gap: 6px; }
+.testmenu button { text-align: left; padding: 10px 12px; font-size: calc(13px * var(--fs, 1.3)); }
+#title .menu button.test { border-style: dashed; opacity: 0.8; }

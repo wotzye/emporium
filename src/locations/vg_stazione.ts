@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Game, Location, Hotspot } from '../game';
-import { rbox, mesh, mat, hitBox, canvasTex, noise, woodMaterial, cyl, textPlane, stoneMaterial } from '../builders';
+import { rbox, mesh, mat, hitBox, canvasTex, noise, woodMaterial, cyl, textPlane, stoneMaterial, fx } from '../builders';
 import { prop } from '../models';
 import { realCharacters, realGuest } from '../characters_real';
 import { t } from '../i18n';
@@ -26,6 +26,7 @@ export function snow(min: [number, number, number], max: [number, number, number
   });
   const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: flake, size: 0.05, transparent: true, depthWrite: false, opacity: 0.8 }));
   pts.userData.noPick = true;
+  fx(pts);
   return {
     points: pts,
     update(dt: number, time: number) {
@@ -197,6 +198,7 @@ export function createVgStazione(g: Game): Location {
     sp.position.set(-6 + Math.random() * 10, 0, -1.4);
     sp.userData.phase = Math.random();
     sp.userData.noPick = true;
+    fx(sp);
     scene.add(sp);
     puffs.push(sp);
   }

@@ -44,6 +44,7 @@ import { createMacCella } from './locations/mac_cella';
 import { createMacCantina } from './locations/mac_cantina';
 import { createValigiaBottega } from './locations/valigia_bottega';
 import { createValigiaSogno } from './locations/valigia_sogno';
+import { TEST_MODE, testMenu } from './testmode';
 import { createVgVicolo } from './locations/vg_vicolo';
 import { createVgVetrina } from './locations/vg_vetrina';
 import { createVgStazione } from './locations/vg_stazione';
@@ -125,7 +126,7 @@ game.engine.renderer.domElement.addEventListener('webglcontextlost', (e) => {
 });
 
 /** shown in a corner of the title screen, so you can tell which version the phone is running */
-const VERSION = 'v0.29.2';
+const VERSION = 'v0.29.3';
 
 /** EmporiumEscape presents: the logo out of the dark, a bell, then the title */
 function splash(): Promise<void> {
@@ -237,6 +238,7 @@ function title() {
     <div class="menu">
       ${hasSave ? `<button data-a="continue">${t('title.continue')}</button>` : ''}
       <button data-a="new">${t('title.new')}</button>
+      ${TEST_MODE ? '<button data-a="test" class="test">TEST</button>' : ''}
     </div>
     <div class="langs">
       ${(['it', 'en'] as Lang[]).map((l) => `<button data-l="${l}" class="${getLang() === l ? 'on' : ''}">${l.toUpperCase()}</button>`).join('')}
@@ -259,6 +261,14 @@ function title() {
       // the models usually finish loading while the title is on screen
       b.textContent = '…';
       await models;
+      if (b.dataset.a === 'test') {
+        b.textContent = 'TEST';
+        await testMenu(game, async () => {
+          el.classList.remove('on');
+          game.audio.drone('map');
+        });
+        return;
+      }
       el.classList.remove('on');
       if (b.dataset.a === 'continue' && game.continueGame()) {
         game.ui.refreshStatic();

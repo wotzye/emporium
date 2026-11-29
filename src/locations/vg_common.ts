@@ -184,8 +184,8 @@ export function bubbleTex(kind: 'ball' | 'bone' | 'hand' | 'stick') {
         c.stroke();
       }
     } else if (kind === 'ball') {
-      // the red ball (the only red one in the room)
-      c.fillStyle = '#c4101a';
+      // the red ball (dark in the bubble: the white one would be white)
+      c.fillStyle = '#5a2a2a';
       c.beginPath();
       c.arc(s / 2, s / 2, s * 0.24, 0, Math.PI * 2);
       c.fill();
