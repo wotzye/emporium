@@ -348,6 +348,7 @@ export function createOraBottega(g: Game): Location {
       }
       if (item === 'stetho') {
         g.deselect();
+        g.take('stetho');
         g.set('o.stethOn');
         hearts();
         return say('ora.metroSteth');

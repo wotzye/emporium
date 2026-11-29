@@ -940,9 +940,10 @@ export class Game {
         if (h.lowPriority && !exit && !h.marker) continue;
         const el = document.createElement('div');
         el.className = 'hsm';
-        // only the edge arrows take taps: they lead straight through the door they point at
+        // exit arrows take taps themselves: they lead straight through the door they point at
+        // (tapping the hotspot under them would first zoom in on the door, which felt like a dead tap)
         el.onclick = async () => {
-          if (!el.classList.contains('edge') || this.busy || this.loc !== L) return;
+          if (!(el.classList.contains('edge') || el.classList.contains('exit')) || this.busy || this.loc !== L) return;
           this.busy = true;
           try {
             await h.tap(null);

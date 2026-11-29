@@ -189,7 +189,9 @@ export function createFotoOscura(g: Game): Location {
         return g.say([{ who: 'diego', key: 'foto.red1' }, { who: 'diego', key: 'foto.red2' }]);
       }
       if (item) return g.nope();
-      return say('foto.noBulb');
+      // the note under the empty socket: read it out
+      g.audio.sfx('paper');
+      return g.say([{ who: 'diego', key: 'foto.noBulb' }, { who: 'diego', key: 'foto.noteRead' }]);
     } },
     { id: 'bottles', obj: hBottles, view: 'shelf', tap: async (item) => {
       if (item) return g.nope();

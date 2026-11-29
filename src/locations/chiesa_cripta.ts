@@ -40,7 +40,7 @@ export function createChiesaCripta(g: Game): Location {
     { lines: ['Franco ' + FAMILY, '1868 – 1931'], photo: 'fam_franco' },
     { lines: ['Amelia Rossetti', 'in ' + FAMILY, '1872 – 1940'], photo: 'fam_amelia' },
     { lines: ['Vittorio ' + FAMILY, '1899 – 1960'], photo: 'fam_vittorio' },
-    { lines: ['Carolina Bassi', 'in ' + FAMILY, '1903 – 1966'], photo: 'fam_carolina' },
+    { lines: ['Carolina Marchetti', 'in ' + FAMILY, '1903 – 1966'], photo: 'fam_carolina' },
     { lines: ['Bruno ' + FAMILY, '1927 – 1975'], photo: 'fam_bruno' },
     { lines: ['Gloria Ferrante', 'in ' + FAMILY, '1931 – 1973'], photo: 'fam_gloria' },
     { lines: ['LISA ' + FAMILY.toUpperCase()], photo: 'fam_lisa', open: true },

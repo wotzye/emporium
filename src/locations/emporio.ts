@@ -410,7 +410,14 @@ export function createEmporio(g: Game): Location {
   // razor on its pedestal (hidden until placed)
   const razor = new THREE.Group();
   const razorModel = prop('razorM', { width: 0.24, rot: [-Math.PI / 2, 0, 0] });
-  if (razorModel) razor.add(cursify(razorModel));
+  if (razorModel) {
+    // this model's nodes carry their own scale: measure it for real and bring it to razor size
+    razorModel.updateMatrixWorld(true);
+    const rs = new THREE.Box3().setFromObject(razorModel, true).getSize(new THREE.Vector3());
+    const big = Math.max(rs.x, rs.y, rs.z);
+    if (big > 0.3) razorModel.scale.multiplyScalar(0.24 / big);
+    razor.add(cursify(razorModel));
+  }
   else {
     const blade = box(0.02, 0.03, 0.2, cm, 0, 0.12, 0.05);
     const handle = box(0.025, 0.035, 0.18, cm, 0, 0.12, -0.12);

@@ -173,7 +173,7 @@ export function createRadioTerrazzo(g: Game): Location {
   // a little lamp by the key: dark until the Supreme answers, then lit (the key is live)
   const keyLampM = new THREE.MeshBasicMaterial({ color: 0x2a2a26 });
   key.add(mesh(new THREE.SphereGeometry(0.012, 10, 8), keyLampM, -0.09, 0.02, -0.03, false));
-  key.position.set(sX + 0.58, tY + 0.02, tZ + 0.02);
+  key.position.set(sX + 0.22, tY + 0.02, tZ + 0.22);
   key.rotation.y = -0.25;
   scene.add(key);
   // the red transistor radio
@@ -185,7 +185,7 @@ export function createRadioTerrazzo(g: Game): Location {
     radiolina.add(mesh(new THREE.CircleGeometry(0.03, 16), mat(0x2a0a0a), -0.035, 0.05, 0.0235, false));
     radiolina.add(cyl(0.003, 0.003, 0.3, mat(0x9a9a98, { metalness: 1 }), 0.06, 0.2, -0.01, 4).rotateZ(-0.3));
   }
-  radiolina.position.set(sX + 0.4, tY + 0.02, tZ + 0.12);
+  radiolina.position.set(sX + 0.48, tY + 0.02, tZ + 0.08);
   radiolina.rotation.y = 0.3;
   const taken = () => !!g.flag('radio') || !!g.flag('placedRadio');
   radiolina.visible = !taken();
@@ -197,7 +197,7 @@ export function createRadioTerrazzo(g: Game): Location {
   for (const [x, z] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) scene.add(rbox(0.035, 0.45, 0.035, 0.005, woodDark, cX + x, 0.225, cZ + z));
   scene.add(rbox(0.04, 0.5, 0.42, 0.01, woodDark, cX + 0.2, 0.72, cZ));
   const nello = figureGhost('nello_figura', 1.7);
-  nello.group.position.set(sX + 0.62, 0, sZ - 0.25);
+  nello.group.position.set(sX + 0.74, 0, sZ - 0.32);
   nello.group.rotation.y = -Math.PI / 2 - 0.3;
   nello.group.traverse((o) => (o.userData.noPick = true));
   const freed = () => !!g.flag('rl.freed');
@@ -342,8 +342,8 @@ export function createRadioTerrazzo(g: Game): Location {
 
   // ---------------- hotspots ----------------
   const hRx = hitBox(0.62, 0.45, 0.35, sX + 0.01, tY + 0.2, tZ - 0.05, 'receiver');
-  const hKey = hitBox(0.22, 0.12, 0.18, sX + 0.58, tY + 0.06, tZ + 0.02, 'key');
-  const hRadiolina = hitBox(0.2, 0.18, 0.16, sX + 0.4, tY + 0.08, tZ + 0.1, 'radiolina');
+  const hKey = hitBox(0.22, 0.12, 0.18, sX + 0.22, tY + 0.06, tZ + 0.22, 'key');
+  const hRadiolina = hitBox(0.2, 0.18, 0.16, sX + 0.48, tY + 0.08, tZ + 0.08, 'radiolina');
   const hTuner = hitBox(0.26, 0.24, 0.22, sX - 0.56, tY + 0.12, tZ, 'tuner');
   const hShack = hitBox(1.8, 2.2, 1.4, sX, 1.1, sZ, 'shack');
   const hMast = hitBox(0.6, 1.0, 0.6, MAST[0], 1.25, MAST[1], 'mast');
