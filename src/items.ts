@@ -156,6 +156,18 @@ export const ITEMS: Record<string, ItemDef> = {
     id: 'towerkey',
     svg: s('<circle cx="9" cy="20" r="5"/><circle cx="9" cy="20" r="1.5"/><path d="M14 20 H36 M32 20 v6 M28 20 v4"/><path d="M9 25 v3"/><path d="M5 35 q0 -7 4 -7 q4 0 4 7 z"/>'),
   },
+  churchkey: {
+    id: 'churchkey',
+    svg: s('<path d="M10 9 a6 6 0 0 1 0 12 a6 6 0 0 1 0 -12 z"/><path d="M10 12 v6 M7 15 h6"/><path d="M10 21 V36 M10 30 h5 v3 M10 25 h4"/>'),
+  },
+  shedkey2: {
+    id: 'shedkey2',
+    svg: s('<circle cx="10" cy="26" r="4"/><path d="M14 26 H30 M27 26 v4 M24 26 v3"/><path d="M8 22 L14 8"/><path d="M12 4 h12 v8 h-12 z"/><path d="M15 8 h6"/>'),
+  },
+  shovel: {
+    id: 'shovel',
+    svg: s('<path d="M27 5 L19 21"/><path d="M24 4 h6"/><path d="M19 21 L12 19 L6 31 Q8 36 14 35 L22 25 Z"/>'),
+  },
   page: {
     id: 'page',
     svg: s('<path d="M10 5 H26 L31 10 V35 H10 Z"/><path d="M26 5 V10 H31"/><path d="M14 16 H27 M14 21 H27 M14 26 H23"/>'),

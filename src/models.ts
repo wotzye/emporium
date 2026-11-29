@@ -117,6 +117,12 @@ const FILES = {
   ashtrayA: 'models/ashtrayA.glb',
   dollB: 'models/dollB.glb',
   telegraph: 'models/telegraph.glb',
+  spadeM: 'models/spadeM.glb',
+  mausoleumM: 'models/mausoleumM.glb',
+  tombB: 'models/tombB.glb',
+  candleM: 'models/candleM.glb',
+  razorM: 'models/razorM.glb',
+  redRadio: 'models/redRadio.glb',
 
 } as const;
 export type ModelId = keyof typeof FILES;
@@ -140,7 +146,7 @@ export function preloadModels(onProgress?: (k: number) => void) {
   // the props one after the other, in the gaps: seventy downloads and decodes at once froze phones
   // (taps lost, text crawling) and filled their memory
   // the Emporium's furniture first: it is the first room you walk into after the prologue
-  const FIRST: ModelId[] = ['rocking', 'bookcaseA', 'booksA', 'globeA', 'angelA', 'vaseA', 'ashtrayA', 'dollB', 'shoe', 'catStatue', 'doll', 'pocketWatch', 'bellowsCam', 'spectacles'];
+  const FIRST: ModelId[] = ['rocking', 'bookcaseA', 'booksA', 'globeA', 'angelA', 'vaseA', 'ashtrayA', 'dollB', 'shoe', 'catStatue', 'doll', 'pocketWatch', 'bellowsCam', 'spectacles', 'razorM', 'redRadio'];
   const rest = [...FIRST.filter((i) => i in FILES), ...all.filter((i) => !CHAR_IDS.includes(i) && !FIRST.includes(i))];
   let lanes = 4;
   const next = () => {

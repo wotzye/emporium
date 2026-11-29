@@ -811,6 +811,229 @@ export class UI {
     });
   }
 
+  /**
+   * The reliquary of San Michele: a gilded maze under glass. Tilt it (phone, or drag away from the
+   * centre to tip it that way) to roll a silver ball. Collect the three relics (R) first: only then
+   * the lid over the exit (E) opens. Holes (O) swallow the ball and send it back to the start.
+   */
+  reliquaryMaze(title: string, text: string, rows: string[], useSensors: boolean, sfx: { bump?: () => void; relic?: () => void; fall?: () => void; open?: () => void } = {}): Promise<boolean> {
+    return new Promise((res) => {
+      const b = el('div');
+      const p = el('div', 'paper');
+      p.textContent = text;
+      const cv = el('canvas', 'maze') as HTMLCanvasElement;
+      const R = rows.length, C = rows[0].length;
+      const cell = 30, pad = 18;
+      const W = C * cell + pad * 2, H = R * cell + pad * 2;
+      cv.width = W;
+      cv.height = H;
+      cv.style.cssText = `width: min(100%, calc(56vh * ${W / H})); height: auto; aspect-ratio: ${W} / ${H}; touch-action: none; border-radius: 10px;`;
+      b.append(p, cv);
+      const ctx = cv.getContext('2d')!;
+      let sx0 = 0, sy0 = 0, ex = 0, ey = 0;
+      const relics: { x: number; y: number; got: boolean }[] = [];
+      const holes: { x: number; y: number }[] = [];
+      rows.forEach((r, y) => [...r].forEach((ch, x) => {
+        if (ch === 'S') { sx0 = x + 0.5; sy0 = y + 0.5; }
+        if (ch === 'E') { ex = x + 0.5; ey = y + 0.5; }
+        if (ch === 'R') relics.push({ x: x + 0.5, y: y + 0.5, got: false });
+        if (ch === 'O') holes.push({ x: x + 0.5, y: y + 0.5 });
+      }));
+      let bx = sx0, by = sy0, vx = 0, vy = 0;
+      const wall = (x: number, y: number) => {
+        const cx = Math.floor(x), cy = Math.floor(y);
+        return cy < 0 || cy >= R || cx < 0 || cx >= C || rows[cy][cx] === '#';
+      };
+      const rad = 0.28;
+      const hits = (x: number, y: number) => wall(x - rad, y - rad) || wall(x + rad, y - rad) || wall(x - rad, y + rad) || wall(x + rad, y + rad);
+      // the board, drawn once: dark velvet, gilded walls with a bevel and a shadow, the holes
+      const bg = document.createElement('canvas');
+      bg.width = W;
+      bg.height = H;
+      const g2 = bg.getContext('2d')!;
+      const frame = g2.createLinearGradient(0, 0, W, H);
+      frame.addColorStop(0, '#c9a65a');
+      frame.addColorStop(0.5, '#7a5a26');
+      frame.addColorStop(1, '#d8b86a');
+      g2.fillStyle = frame;
+      g2.fillRect(0, 0, W, H);
+      g2.fillStyle = '#1c2a24';
+      g2.fillRect(pad - 4, pad - 4, W - pad * 2 + 8, H - pad * 2 + 8);
+      for (let i = 0; i < 9000; i++) {
+        g2.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},${Math.random() * 0.06})`;
+        g2.fillRect(pad + Math.random() * (W - pad * 2), pad + Math.random() * (H - pad * 2), 1.5, 1.5);
+      }
+      // little rosettes in the frame corners
+      for (const [x, y] of [[pad / 2, pad / 2], [W - pad / 2, pad / 2], [pad / 2, H - pad / 2], [W - pad / 2, H - pad / 2]]) {
+        g2.fillStyle = '#f0d890';
+        g2.beginPath();
+        g2.arc(x, y, 5, 0, Math.PI * 2);
+        g2.fill();
+      }
+      const X = (x: number) => pad + x * cell, Y = (y: number) => pad + y * cell;
+      holes.forEach((h) => {
+        const gr = g2.createRadialGradient(X(h.x), Y(h.y), 1, X(h.x), Y(h.y), cell * 0.42);
+        gr.addColorStop(0, '#000');
+        gr.addColorStop(0.75, '#050505');
+        gr.addColorStop(1, '#3a2e18');
+        g2.fillStyle = gr;
+        g2.beginPath();
+        g2.arc(X(h.x), Y(h.y), cell * 0.42, 0, Math.PI * 2);
+        g2.fill();
+      });
+      rows.forEach((r, y) => [...r].forEach((ch, x) => {
+        if (ch !== '#') return;
+        // a wall block only where it borders the inside, so the frame stays clean
+        g2.shadowColor = 'rgba(0,0,0,0.6)';
+        g2.shadowBlur = 6;
+        g2.shadowOffsetX = 3;
+        g2.shadowOffsetY = 4;
+        const gr = g2.createLinearGradient(X(x), Y(y), X(x) + cell, Y(y) + cell);
+        gr.addColorStop(0, '#f2dc98');
+        gr.addColorStop(0.45, '#b8913e');
+        gr.addColorStop(1, '#6a4a1c');
+        g2.fillStyle = gr;
+        g2.fillRect(X(x) + 2, Y(y) + 2, cell - 4, cell - 4);
+        g2.shadowColor = 'transparent';
+        g2.fillStyle = 'rgba(255,245,210,0.35)';
+        g2.fillRect(X(x) + 3, Y(y) + 3, cell - 6, 3);
+      }));
+      let tx = 0, ty = 0;
+      let drag: { x: number; y: number } | null = null;
+      let done = false;
+      const onOri = (e: DeviceOrientationEvent) => {
+        const a = ((screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 0) + 360) % 360;
+        const beta = e.beta ?? 0, gamma = e.gamma ?? 0;
+        let sx = gamma, sy = beta;
+        if (a === 90) { sx = beta; sy = -gamma; }
+        else if (a === 270) { sx = -beta; sy = gamma; }
+        else if (a === 180) { sx = -gamma; sy = -beta; }
+        tx = Math.max(-1, Math.min(1, sx / 25));
+        ty = Math.max(-1, Math.min(1, sy / 25));
+      };
+      if (useSensors) window.addEventListener('deviceorientation', onOri);
+      const pos = (e: PointerEvent) => {
+        const r = cv.getBoundingClientRect();
+        return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+      };
+      cv.onpointerdown = (e) => { e.preventDefault(); drag = pos(e); cv.setPointerCapture(e.pointerId); };
+      cv.onpointermove = (e) => { if (drag) drag = pos(e); };
+      cv.onpointerup = () => (drag = null);
+      let last = performance.now();
+      let bumpT = 0;
+      let falling = 0;
+      let lidOpen = 0;
+      const allGot = () => relics.every((r) => r.got);
+      const step = () => {
+        if (done) return;
+        const now = performance.now();
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        // dragging tips the board towards where your finger is, from the centre
+        let ax = tx * 13, ay = ty * 13;
+        if (drag) { ax = Math.max(-1, Math.min(1, (drag.x - 0.5) * 2.6)) * 13; ay = Math.max(-1, Math.min(1, (drag.y - 0.5) * 2.6)) * 13; }
+        if (falling > 0) {
+          falling -= dt;
+          if (falling <= 0) { bx = sx0; by = sy0; vx = vy = 0; }
+        } else {
+          vx = (vx + ax * dt) * 0.988;
+          vy = (vy + ay * dt) * 0.988;
+          const n = 5;
+          for (let i = 0; i < n; i++) {
+            const nx = bx + (vx * dt) / n;
+            if (hits(nx, by)) { if (Math.abs(vx) > 2 && now - bumpT > 150) { bumpT = now; sfx.bump?.(); } vx *= -0.3; } else bx = nx;
+            const ny = by + (vy * dt) / n;
+            if (hits(bx, ny)) { if (Math.abs(vy) > 2 && now - bumpT > 150) { bumpT = now; sfx.bump?.(); } vy *= -0.3; } else by = ny;
+          }
+          for (const h of holes) if (Math.hypot(bx - h.x, by - h.y) < 0.3) { falling = 0.7; sfx.fall?.(); bx = h.x; by = h.y; }
+          for (const r of relics) if (!r.got && Math.hypot(bx - r.x, by - r.y) < 0.35) {
+            r.got = true;
+            sfx.relic?.();
+            if (allGot()) sfx.open?.();
+          }
+        }
+        if (allGot()) lidOpen = Math.min(1, lidOpen + dt * 1.5);
+        // draw
+        ctx.drawImage(bg, 0, 0);
+        // the exit: a gilded lid that slides away when the three relics are home
+        ctx.fillStyle = '#000';
+        ctx.beginPath();
+        ctx.arc(X(ex), Y(ey), cell * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+        if (lidOpen < 1) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(X(ex), Y(ey), cell * 0.44, 0, Math.PI * 2);
+          ctx.clip();
+          const lg = ctx.createRadialGradient(X(ex) - 4, Y(ey) - 4, 1, X(ex), Y(ey), cell * 0.44);
+          lg.addColorStop(0, '#fff0b8');
+          lg.addColorStop(1, '#8a6a2a');
+          ctx.fillStyle = lg;
+          ctx.fillRect(X(ex) - cell / 2 + lidOpen * cell, Y(ey) - cell / 2, cell, cell);
+          ctx.restore();
+        }
+        // the relics: little gilded crosses, glowing
+        const tt = now / 1000;
+        relics.forEach((r, i) => {
+          if (r.got) return;
+          ctx.save();
+          ctx.translate(X(r.x), Y(r.y));
+          ctx.shadowColor = 'rgba(255,220,140,0.9)';
+          ctx.shadowBlur = 10 + Math.sin(tt * 3 + i) * 4;
+          ctx.fillStyle = '#ffe9a8';
+          ctx.fillRect(-2.5, -9, 5, 18);
+          ctx.fillRect(-7, -4, 14, 5);
+          ctx.restore();
+        });
+        // the counter, engraved in the frame
+        ctx.fillStyle = '#2a1e0a';
+        ctx.font = "bold 13px 'Courier New', monospace";
+        ctx.textAlign = 'center';
+        ctx.fillText(`✝ ${relics.filter((r) => r.got).length} / ${relics.length}`, W / 2, pad - 5);
+        // the ball: a shadow, then polished silver
+        const k = falling > 0 ? Math.max(0.05, falling / 0.7) : 1;
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath();
+        ctx.ellipse(X(bx) + 3, Y(by) + 4, cell * rad * k, cell * rad * 0.8 * k, 0, 0, Math.PI * 2);
+        ctx.fill();
+        const gr = ctx.createRadialGradient(X(bx) - 4 * k, Y(by) - 4 * k, 1, X(bx), Y(by), cell * rad * k);
+        gr.addColorStop(0, '#ffffff');
+        gr.addColorStop(0.35, '#d8dce0');
+        gr.addColorStop(1, '#5a5e64');
+        ctx.fillStyle = gr;
+        ctx.beginPath();
+        ctx.arc(X(bx), Y(by), cell * rad * k, 0, Math.PI * 2);
+        ctx.fill();
+        // the glass over it all
+        const gl = ctx.createLinearGradient(0, 0, W, H);
+        gl.addColorStop(0, 'rgba(255,255,255,0.10)');
+        gl.addColorStop(0.3, 'rgba(255,255,255,0.0)');
+        gl.addColorStop(0.55, 'rgba(255,255,255,0.06)');
+        gl.addColorStop(0.6, 'rgba(255,255,255,0.0)');
+        ctx.fillStyle = gl;
+        ctx.fillRect(pad, pad, W - pad * 2, H - pad * 2);
+        if (lidOpen >= 1 && falling <= 0 && Math.hypot(bx - ex, by - ey) < 0.32) {
+          done = true;
+          window.removeEventListener('deviceorientation', onOri);
+          setTimeout(() => {
+            close();
+            res(true);
+          }, 500);
+          return;
+        }
+        requestAnimationFrame(step);
+      };
+      const close = this.openModal(title, b, () => {
+        window.removeEventListener('deviceorientation', onOri);
+        if (!done) {
+          done = true;
+          res(false);
+        }
+      });
+      requestAnimationFrame(step);
+    });
+  }
+
   /** Letter wheels lock. */
   letterLock(title: string, len: number, check: (word: string) => boolean, onKey?: () => void): Promise<boolean> {
     return new Promise((res) => {

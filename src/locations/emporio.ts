@@ -409,10 +409,14 @@ export function createEmporio(g: Game): Location {
   }
   // razor on its pedestal (hidden until placed)
   const razor = new THREE.Group();
-  const blade = box(0.02, 0.03, 0.2, cm, 0, 0.12, 0.05);
-  const handle = box(0.025, 0.035, 0.18, cm, 0, 0.12, -0.12);
-  razor.add(blade, handle);
-  razor.rotation.x = -0.3;
+  const razorModel = prop('razorM', { width: 0.24, rot: [-Math.PI / 2, 0, 0] });
+  if (razorModel) razor.add(cursify(razorModel));
+  else {
+    const blade = box(0.02, 0.03, 0.2, cm, 0, 0.12, 0.05);
+    const handle = box(0.025, 0.035, 0.18, cm, 0, 0.12, -0.12);
+    razor.add(blade, handle);
+    razor.rotation.x = -0.3;
+  }
   razor.position.set(caseX, lowY + 0.02, lowZ[0]);
   razor.visible = !!g.flag('placedRazor');
   scene.add(razor);
@@ -453,8 +457,12 @@ export function createEmporio(g: Game): Location {
   scene.add(cameraOnShelf);
   // Nello Sartori's red transistor radio (hidden until placed)
   const radioOnShelf = new THREE.Group();
-  radioOnShelf.add(rbox(0.16, 0.1, 0.045, 0.01, cm, 0, 0.05, 0));
-  radioOnShelf.add(cyl(0.003, 0.003, 0.25, cm, 0.06, 0.17, -0.01, 4).rotateZ(-0.3));
+  const radioModel = prop('redRadio', { width: 0.17 });
+  if (radioModel) radioOnShelf.add(cursify(radioModel));
+  else {
+    radioOnShelf.add(rbox(0.16, 0.1, 0.045, 0.01, cm, 0, 0.05, 0));
+    radioOnShelf.add(cyl(0.003, 0.003, 0.25, cm, 0.06, 0.17, -0.01, 4).rotateZ(-0.3));
+  }
   radioOnShelf.position.set(caseX, lowY + 0.02, lowZ[3]);
   radioOnShelf.rotation.y = -Math.PI / 2;
   radioOnShelf.visible = !!g.flag('placedRadio');
@@ -596,7 +604,17 @@ export function createEmporio(g: Game): Location {
     else if (count === 2) await g.say([{ who: 'mercante', key: 'emp.placedAda2' }, { who: 'diego', key: 'emp.placedAda3' }]);
     else if (count === 3) await g.say([{ who: 'mercante', key: 'emp.placed3a' }, { who: 'mercante', key: 'emp.placed3b' }, { who: 'diego', key: 'emp.placed3c' }]);
     else if (count === 4) await g.say([{ who: 'mercante', key: 'emp.placed4a' }, { who: 'mercante', key: 'emp.placed4b' }, { who: 'diego', key: 'emp.placed4c' }]);
-    else await g.say([{ who: 'mercante', key: 'emp.placed5a' }, { who: 'mercante', key: 'emp.placed5b' }, { who: 'diego', key: 'emp.placed5c' }]);
+    else {
+      await g.say([{ who: 'mercante', key: 'emp.placed5a' }, { who: 'mercante', key: 'emp.placed5b' }]);
+      // all five are home: the key of San Michele
+      if (!g.flag('churchKeyGiven')) {
+        g.set('churchKeyGiven');
+        g.give('churchkey');
+        g.audio.sfx('pickup');
+        g.rebuild('map');
+      }
+      await g.say([{ who: 'mercante', key: 'emp.placed5d' }, { who: 'diego', key: 'emp.placed5c' }]);
+    }
     await g.view('main');
   };
   const placeRazor = () => placeObject('razor');
@@ -748,6 +766,14 @@ export function createEmporio(g: Game): Location {
     enter: async () => {
       preloadPhotos(['bar', 'ada', 'ora', 'foto', 'radio'].flatMap((k) => [1, 2, 3, 4, 5].map((n) => `mem_${k}_${n}`)));
       g.audio.sfx('bell');
+      // a save from before the church key existed: he hands it over now
+      if (placedCount() >= 5 && !g.flag('churchKeyGiven') && !g.flag('ch.entered')) {
+        g.set('churchKeyGiven');
+        await sleep(500);
+        g.give('churchkey');
+        await g.say([{ who: 'mercante', key: 'emp.placed5d' }]);
+        g.rebuild('map');
+      }
       if (!g.flag('metMerchant')) {
         await sleep(600);
         await g.view('counter');

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { prop, clips } from '../models';
 import { rbox, cyl, mesh, mat, plasterMaterial, woodMaterial, tileMaterial } from '../builders';
 import type { Game } from '../game';
+import { realLisa, realCharacters } from '../characters_real';
 
 /**
  * San Michele, the church of Rocca del Castello — shared bits: stone, pews, candles, pigeons,
@@ -24,9 +25,9 @@ export const stoneFloor = () => tileMaterial({ a: '#8a857b', b: '#6a665e', n: 6,
 export const PEW_TURN = 0;
 
 export const BELLS = ['G', 'M', 'P'] as const;
-/** «a morto»: the order the hymn book gives on page 24 */
+/** «a morto»: the order the hymn book gives on page 13 (Lisa wrote it in as a girl) */
 export const BELL_ORDER = 'GPPM';
-/** the knock for the crypt, Paolo's note: toc … toc toc toc … toc */
+/** the knock for the crypt: Diego and Lisa's secret knock as kids — toc … toc toc toc … toc */
 export const KNOCK = 'LSSL';
 
 export function pew(len = 2.4) {
@@ -104,14 +105,51 @@ export function pigeon(ring = false) {
   return g;
 }
 
-/** the church opens once you have the bell tower key (Nello's radio) */
+/** the family: Bruno the butcher, his wife Gloria, and their children Diego and Lisa */
+export const FAMILY = 'Corsini';
+
+/** the church key: the Merchant gives it when all five cursed objects are back on his shelves */
 export const LISA_SHOPS = ['radio', 'barbiere', 'ada', 'ora', 'foto'];
-/** Paolo's key, and all five of Lisa's messages read: only then does the church let you in. */
-export const churchOpen = (g: Game) => !!g.has('towerkey') || !!g.flag('ch.entered');
+export const churchOpen = (g: Game) => !!g.has('churchkey') || !!g.flag('ch.unlocked') || !!g.flag('ch.entered');
+
+/** Lisa's ghost, for the church: fades in, says her lines, fades out (nothing if the bodies aren't in) */
+export function lisaGhostAt(scene: THREE.Scene, x: number, y: number, z: number, rotY: number) {
+  const L = realCharacters() ? realLisa(y) : null;
+  if (L) {
+    L.group.position.set(x, y, z);
+    L.group.rotation.y = rotY;
+    L.group.traverse((o) => (o.userData.noPick = true));
+    L.group.visible = false;
+    L.setOpacity(0);
+    scene.add(L.group);
+  }
+  let shown = false;
+  return {
+    async appear() {
+      if (!L) return;
+      L.group.visible = shown = true;
+      for (let i = 0; i <= 20; i++) {
+        L.setOpacity((i / 20) * 0.85);
+        await sleep(40);
+      }
+    },
+    async vanish() {
+      if (!L) return;
+      for (let i = 20; i >= 0; i--) {
+        L.setOpacity((i / 20) * 0.85);
+        await sleep(50);
+      }
+      L.group.visible = shown = false;
+    },
+    update(dt: number, t: number, camera: THREE.Camera) {
+      if (L && shown) L.update(dt, t, camera);
+    },
+  };
+}
 
 /** one hint chain for the whole church */
 export function churchHint(g: Game): string {
-  if (g.has('suitcasekey')) return 'hint.ch.leave';
+  if (g.flag('ch.done')) return 'hint.ch.leave';
   if (!g.flag('ch.hymn')) return 'hint.ch.hymn';
   if (!g.flag('ch.tower')) return 'hint.ch.towerDoor';
   if (!g.flag('ch.bells')) return 'hint.ch.bells';
@@ -120,5 +158,8 @@ export function churchHint(g: Game): string {
   if (!g.flag('ch.gate')) return 'hint.ch.gate';
   if (!g.flag('ch.grave')) return 'hint.ch.grave';
   if (!g.flag('ch.crypt')) return 'hint.ch.knock';
-  return 'hint.ch.crypt';
+  if (!g.flag('ch.cryptDone')) return 'hint.ch.crypt';
+  if (!g.flag('ch.shovel')) return g.flag('ch.shedKey') || g.has('shedkey2') ? 'hint.ch.shed' : 'hint.ch.jacket';
+  if (!g.flag('ch.dug')) return 'hint.ch.dig';
+  return 'hint.ch.coffin';
 }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Game, Location, Hotspot } from '../game';
-import { room, rbox, mesh, dust, textPlane, hitBox, woodMaterial, mat, framed, cyl } from '../builders';
+import { room, rbox, mesh, dust, textPlane, hitBox, woodMaterial, mat, framed, cyl, canvasTex } from '../builders';
 import { t } from '../i18n';
 import { oldPhoto } from '../photos';
 import { motionNeedsTap, askMotion } from '../sensors';
@@ -8,20 +8,25 @@ import { stoneWall, stoneFloor, candle, sleep, churchHint } from './chiesa_commo
 import { prop } from '../models';
 
 /**
- * The sacristy. Don Pietro's portrait, the register of the dead (the 24th of October 1974: Lisa),
- * vestments in the wardrobe, and on the table a reliquary that's really a puzzle box: a little maze
- * under glass. Tilt it (tilt the phone) and roll the ball into the hole: the drawer under it opens.
+ * The sacristy. Don Pietro's portrait, the register of the dead (13 March 1975: a girl buried with no
+ * name), the sexton's jacket in the wardrobe (the key of the gravedigger's shed in its pocket), and on
+ * the table a reliquary that's really a puzzle box: a gilded maze under glass. Tilt it, gather the
+ * three relics, keep out of the holes, and roll the ball into the exit: the drawer under it opens.
  */
 export const MAZE = [
-  '#############',
-  '#S..#.....#.#',
-  '###.#.###.#.#',
-  '#...#...#...#',
-  '#.#####.#####',
-  '#.....#.....#',
-  '#####.#####.#',
-  '#E........#.#',
-  '#############',
+  '#################',
+  '#S#O....#O....#O#',
+  '#.###.#.###.#.#.#',
+  '#.....#...#.#...#',
+  '#########.#.###.#',
+  '#.......#.#.#...#',
+  '#.#####.#.#.#.###',
+  '#.....#E#...#...#',
+  '#.###.#########.#',
+  '#.#R#......R#...#',
+  '#.#.###.#####.###',
+  '#....O#........R#',
+  '#################',
 ];
 
 export function createChiesaSagrestia(g: Game): Location {
@@ -48,7 +53,36 @@ export function createChiesaSagrestia(g: Game): Location {
   const rel = new THREE.Group();
   const gilt = mat(0x8a7444, { metalness: 0.85, roughness: 0.35 });
   rel.add(rbox(0.42, 0.16, 0.3, 0.02, gilt, 0, 0.08, 0));
-  rel.add(mesh(new THREE.PlaneGeometry(0.36, 0.24), mat(0x3a2c1e, { roughness: 0.9 }), 0, 0.162, 0, false).rotateX(-Math.PI / 2));
+  const mazeTex = canvasTex(340, 260, (c, w, h) => {
+    c.fillStyle = '#1c2a24';
+    c.fillRect(0, 0, w, h);
+    const cw = w / MAZE[0].length, chh = h / MAZE.length;
+    MAZE.forEach((r, y) => [...r].forEach((ch, x) => {
+      if (ch === '#') {
+        c.fillStyle = '#b8913e';
+        c.fillRect(x * cw + 1, y * chh + 1, cw - 2, chh - 2);
+      } else if (ch === 'O' || ch === 'E') {
+        c.fillStyle = '#050505';
+        c.beginPath();
+        c.arc((x + 0.5) * cw, (y + 0.5) * chh, cw * 0.38, 0, Math.PI * 2);
+        c.fill();
+      } else if (ch === 'R') {
+        c.fillStyle = '#ffe9a8';
+        c.fillRect((x + 0.5) * cw - 1.5, (y + 0.5) * chh - 5, 3, 10);
+        c.fillRect((x + 0.5) * cw - 4, (y + 0.5) * chh - 2, 8, 3);
+      } else if (ch === 'S') {
+        c.fillStyle = '#d8dce0';
+        c.beginPath();
+        c.arc((x + 0.5) * cw, (y + 0.5) * chh, cw * 0.28, 0, Math.PI * 2);
+        c.fill();
+      }
+    }));
+  });
+  rel.add(mesh(new THREE.PlaneGeometry(0.36, 0.26), new THREE.MeshStandardMaterial({ map: mazeTex, roughness: 0.6, metalness: 0.2 }), 0, 0.162, 0, false).rotateX(-Math.PI / 2));
+  // the glass, and a gilded rim with little rosettes at the corners
+  rel.add(mesh(new THREE.PlaneGeometry(0.37, 0.27), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0.4 }), 0, 0.172, 0, false).rotateX(-Math.PI / 2));
+  for (const [w2, d2, x2, z2] of [[0.42, 0.02, 0, -0.145], [0.42, 0.02, 0, 0.145], [0.02, 0.3, -0.205, 0], [0.02, 0.3, 0.205, 0]] as const) rel.add(rbox(w2, 0.02, d2, 0.004, gilt, x2, 0.17, z2));
+  for (const x of [-0.205, 0.205]) for (const z of [-0.145, 0.145]) rel.add(mesh(new THREE.SphereGeometry(0.014, 10, 8), gilt, x, 0.185, z));
   for (const x of [-0.22, 0.22]) for (const z of [-0.16, 0.16]) rel.add(cyl(0.02, 0.02, 0.06, gilt, x, -0.01, z, 8));
   const relDrawer = rbox(0.3, 0.05, 0.22, 0.01, gilt, 0, 0.03, 0.03);
   rel.add(relDrawer);
@@ -114,7 +148,12 @@ export function createChiesaSagrestia(g: Game): Location {
         g.set('ch.relSeen');
         await g.say([{ who: 'diego', key: 'ch.rel1' }, { who: 'diego', key: 'ch.rel2' }]);
       }
-      const ok = await g.ui.tiltMaze(t('ch.mazeTitle'), t('ch.mazeText'), MAZE, g.settings.sensors ?? true, () => g.audio.sfx('tick'));
+      const ok = await g.ui.reliquaryMaze(t('ch.mazeTitle'), t('ch.mazeText'), MAZE, g.settings.sensors ?? true, {
+        bump: () => g.audio.sfx('tick'),
+        relic: () => g.audio.sfx('glass'),
+        fall: () => g.audio.sfx('thud'),
+        open: () => g.audio.sfx('unlock'),
+      });
       if (!ok) return;
       g.set('ch.maze');
       g.audio.sfx('clunk');
@@ -148,9 +187,13 @@ export function createChiesaSagrestia(g: Game): Location {
       if (item) return g.nope();
       return say('ch.parroco');
     } },
-    { id: 'wardrobe', obj: hWard, lowPriority: true, tap: async (item) => {
+    { id: 'wardrobe', obj: hWard, view: 'wardrobe', tap: async (item) => {
       if (item) return g.nope();
-      return say('ch.wardrobe');
+      if (g.flag('ch.shedKey')) return say('ch.wardrobe');
+      g.set('ch.shedKey');
+      g.give('shedkey2');
+      g.audio.sfx('pickup');
+      return g.say([{ who: 'diego', key: 'ch.jacket1' }, { who: 'diego', key: 'ch.jacket2' }]);
     } },
     { id: 'out', obj: hOut, lowPriority: true, tap: async (item) => {
       if (item) return g.nope();
@@ -172,6 +215,7 @@ export function createChiesaSagrestia(g: Game): Location {
       table: { pos: [0.15, 1.45, tZ + 0.75], look: [0.1, tY + 0.05, tZ], parent: 'main', yaw: 20, pitch: 12, fov: 55 },
       lectern: { pos: [-1.0, 1.65, -0.3], look: [-1.5, 1.1, -1.25], parent: 'main', yaw: 20, pitch: 12, fov: 55 },
       portrait: { pos: [0.15, 1.85, 0.2], look: [0.15, 1.9, -D / 2], parent: 'main', yaw: 20, pitch: 12, fov: 55 },
+      wardrobe: { pos: [0.4, 1.6, 0.6], look: [W / 2 - 0.6, 1.3, -0.9], parent: 'main', yaw: 20, pitch: 12, fov: 55 },
     },
     hotspots,
     update: (dt, time) => {

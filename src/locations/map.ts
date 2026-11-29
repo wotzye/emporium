@@ -333,8 +333,14 @@ export function createMap(g: Game): Location {
         id: 'chiesa',
         obj: hc,
         tap: async () => {
-          if (!churchOpen(g)) return g.say(g.has('towerkey') ? 'map.churchSealed' : 'map.churchLocked');
-          if (g.flag('ch.done')) return g.say('map.churchDone');
+          if (!churchOpen(g)) return g.say('map.churchLocked');
+          if (g.flag('ch.done') && !g.flag('ch2.open')) return g.say('map.churchDone');
+          if (g.has('churchkey') && !g.flag('ch.unlocked')) {
+            g.take('churchkey');
+            g.set('ch.unlocked');
+            g.audio.sfx('unlock');
+            await g.say('map.churchUnlock');
+          }
           return g.go('chiesa_navata');
         },
       });

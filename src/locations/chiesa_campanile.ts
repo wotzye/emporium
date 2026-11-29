@@ -8,7 +8,7 @@ import { prop } from '../models';
 
 /**
  * Inside the bell tower. Three ropes come down through the ceiling: the big bell, the middle
- * one, the small one. Paolo rang them. Ring them «a morto», the way the hymn book says, and the
+ * one, the small one. Bruno rang them as a boy. Ring them «a morto», the way Lisa wrote it in the hymn book, and the
  * pigeons in the loft above take fright: up the ladder, in a nest, the tin tube the ringed one lost.
  */
 export function createChiesaCampanile(g: Game): Location {
@@ -63,7 +63,7 @@ export function createChiesaCampanile(g: Game): Location {
     tag.position.set(b.x, 1.65, 0.34);
     scene.add(tag);
   }
-  // Paolo on the wall: the bell-ringer
+  // on the wall: Bruno at twenty, the bell-ringer
   const ph = framed(0.36, 0.48, oldPhoto('chiesa_campanaro', 270, 360, (c, w, h) => {
     c.fillStyle = '#8a857a';
     c.fillRect(0, 0, w, h);

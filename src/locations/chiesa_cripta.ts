@@ -1,16 +1,18 @@
 import * as THREE from 'three';
 import { Game, Location, Hotspot } from '../game';
-import { room, rbox, mesh, dust, hitBox, mat } from '../builders';
+import { room, rbox, mesh, dust, hitBox, mat, textPlane, cyl } from '../builders';
 import { t } from '../i18n';
-import { photoOr } from '../photos';
-import { stoneWall, stoneFloor, candle, sleep, churchHint } from './chiesa_common';
+import { photoOr, oldPhoto } from '../photos';
+import { stoneWall, stoneFloor, candle, sleep, churchHint, lisaGhostAt, FAMILY } from './chiesa_common';
 import { prop } from '../models';
 
 /**
- * The crypt. Niches, old bones, one candle that somebody keeps lit. On the stone table, Lisa's
- * diary. Reading it, Diego remembers: the 24th of October, the butcher's, his father, the cold
- * room where Lisa hid him. And the man in black: «I can make you forget. In return, you'll bring
- * my things back to me.» Tucked in the diary: the key to the Suitcase of Dreams.
+ * The Corsini family tomb, under the chapel. On the back wall, the niches of the family: Bruno's
+ * grandparents Franco and Amelia, his parents Vittorio and Carolina, Bruno, his wife Gloria; and two
+ * more, open and empty, with the names
+ * of the children already carved: Diego, Lisa. One candle that somebody keeps lit; on the stone
+ * table, Lisa's diary. Reading it, Diego remembers (the 13th of March, the butcher's, the cold
+ * room). Then Lisa: «I am not buried where everyone thinks.»
  */
 export function createChiesaCripta(g: Game): Location {
   const scene = new THREE.Scene();
@@ -22,48 +24,105 @@ export function createChiesaCripta(g: Game): Location {
   scene.add(new THREE.AmbientLight(0xffffff, 0.02));
   const motes = dust([-1.8, 0.2, -2.3], [1.8, 2.4, 2.3], 120);
   scene.add(motes.points);
-  // niches with bones along the side walls
-  const bone = mat(0xd6d0c0, { roughness: 0.9 });
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) for (const y of [0.6, 1.5]) {
-    const z = -1.8 + i * 1.1;
-    scene.add(mesh(new THREE.PlaneGeometry(0.8, 0.6), mat(0x0a0a0a), s * (W / 2 - 0.012), y + 0.3, z, false).rotateY(-s * Math.PI / 2));
-    const pile = prop('skulls', { width: 0.7, turn: s * Math.PI / 2 + (i + y) * 0.7, grey: 0.9 });
-    if (pile) {
-      pile.position.set(s * (W / 2 - 0.2), y, z);
-      scene.add(pile);
-    } else for (let k = 0; k < 3; k++) scene.add(mesh(new THREE.SphereGeometry(0.07, 8, 6), bone, s * (W / 2 - 0.12), y + 0.1, z - 0.2 + k * 0.2));
-  }
-  // loose bones along the walls; at the back, a stone tomb with a carved corpse on its lid
-  for (const [x, z, r] of [[-1.5, 0.6, 0.4], [1.4, -0.4, 2.1], [-1.2, 1.8, 1.2]] as const) {
-    const b = prop('bones', { width: 0.55, turn: r, rot: [Math.PI / 2, 0, 0], grey: 0.9 });
-    if (b) {
-      b.position.set(x, 0, z);
-      scene.add(b);
+  // the side walls: older plates, worn smooth, and two stone benches
+  for (const sd of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const pl = textPlane(['✝', '· · ·'], 0.5, 0.36, { bg: '#a8a296', fg: '#4a463e', size: 22, px: 128 });
+      pl.position.set(sd * (W / 2 - 0.015), 1.5, -1.4 + i * 1.1);
+      pl.rotation.y = -sd * Math.PI / 2;
+      scene.add(pl);
     }
+    if (sd > 0) scene.add(rbox(0.35, 0.42, 1.6, 0.02, mat(0x6a665e, { roughness: 1 }), sd * (W / 2 - 0.2), 0.21, 0.6));
   }
-  const tomb = prop('tomb', { width: 1.7, grey: 0.55 });
-  if (tomb) {
-    tomb.position.set(-0.2, 0, -D / 2 + 0.3);
-    scene.add(tomb);
-  }
+  // the family wall: four columns, two rows. Bottom right, the children's niches: open, empty
+  const marble = mat(0xc8c2b6, { roughness: 0.5 });
+  const NICHES: { lines: string[]; photo: string; open?: boolean }[] = [
+    { lines: ['Franco ' + FAMILY, '1868 – 1931'], photo: 'fam_franco' },
+    { lines: ['Amelia Rossetti', 'in ' + FAMILY, '1872 – 1940'], photo: 'fam_amelia' },
+    { lines: ['Vittorio ' + FAMILY, '1899 – 1960'], photo: 'fam_vittorio' },
+    { lines: ['Carolina Bassi', 'in ' + FAMILY, '1903 – 1966'], photo: 'fam_carolina' },
+    { lines: ['Bruno ' + FAMILY, '1927 – 1975'], photo: 'fam_bruno' },
+    { lines: ['Gloria Ferrante', 'in ' + FAMILY, '1931 – 1973'], photo: 'fam_gloria' },
+    { lines: ['LISA ' + FAMILY.toUpperCase()], photo: 'fam_lisa', open: true },
+    { lines: ['DIEGO ' + FAMILY.toUpperCase()], photo: 'fam_diego', open: true },
+  ];
+  const nW = 0.78, nH = 0.62, wallZ = -D / 2 + 0.02;
+  const nichePos = (i: number) => new THREE.Vector3(-1.2 + (i % 4) * 0.8, 1.55 - Math.floor(i / 4) * 0.72, wallZ);
+  scene.add(rbox(3.4, 1.6, 0.1, 0.01, mat(0x9a948a, { roughness: 0.8 }), 0, 1.2, wallZ + 0.03));
+  // the little oval portrait on each plate, the way they do it here: a photo on porcelain
+  const portrait = (key: string) => {
+    const tex = oldPhoto(key, 200, 282, (c, w, h) => {
+      c.fillStyle = '#d6d0c4';
+      c.fillRect(0, 0, w, h);
+    }, { age: 0.15, border: false });
+    return mesh(new THREE.PlaneGeometry(0.22, 0.31), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.1 }), 0, 0, 0, false);
+  };
+  NICHES.forEach((n, i) => {
+    const p = nichePos(i);
+    if (n.open) {
+      // a dark empty hole, the slab leaning against the wall below it, the name and photo already on it
+      scene.add(mesh(new THREE.PlaneGeometry(nW - 0.08, nH - 0.1), new THREE.MeshBasicMaterial({ color: 0x030303 }), p.x, p.y, wallZ + 0.085, false));
+      const slab = new THREE.Group();
+      slab.add(textPlane(['', '', '', n.lines[0]], nW - 0.1, nH - 0.14, { bg: '#c8c2b6', fg: '#2a2620', size: 30, px: 200, lineH: 1.1 }));
+      const ph = portrait(n.photo);
+      ph.scale.setScalar(0.8);
+      ph.position.set(0, 0.06, 0.002);
+      slab.add(ph);
+      slab.position.set(p.x + 0.05, 0.3, wallZ + 0.3);
+      slab.rotation.set(-0.25, 0.1 * (i === 6 ? 1 : -1), 0);
+      scene.add(slab);
+      return;
+    }
+    const plate = textPlane(['✝', ...n.lines], 0.42, nH - 0.14, { bg: '#d6d0c4', fg: '#2a2620', size: 22, px: 200, lineH: 1.25 });
+    scene.add(rbox(nW - 0.06, nH - 0.08, 0.02, 0.004, mat(0xd6d0c4, { roughness: 0.4 }), p.x, p.y, wallZ + 0.08));
+    plate.position.set(p.x + 0.13, p.y, wallZ + 0.092);
+    scene.add(plate);
+    const ph = portrait(n.photo);
+    ph.position.set(p.x - 0.22, p.y + 0.01, wallZ + 0.093);
+    scene.add(ph);
+    // a little bronze lamp under each plate; fresh flowers only under Bruno's
+    scene.add(cyl(0.02, 0.025, 0.05, mat(0x6a5a3a, { metalness: 0.8, roughness: 0.4 }), p.x, p.y - nH / 2 + 0.06, wallZ + 0.12, 8));
+  });
+  const bp = nichePos(4);
+  for (let k = 0; k < 5; k++) scene.add(mesh(new THREE.SphereGeometry(0.03, 6, 4), mat(0xd8d4cc), bp.x - 0.1 + k * 0.05, bp.y - nH / 2 + 0.12, wallZ + 0.14));
+  scene.add(textPlane(['FAMIGLIA ' + FAMILY.toUpperCase()], 1.6, 0.16, { bg: '#9a948a', fg: '#1a1814', size: 40, px: 96 }).translateY(2.15).translateZ(wallZ + 0.09));
+  const lisa = lisaGhostAt(scene, 0.9, 0, -0.9, -0.4);
   // the stone table, the candle, the diary
-  const tZ = -1.35;
-  scene.add(rbox(1.2, 0.85, 0.7, 0.02, mat(0x6a665e, { roughness: 1 }), 0, 0.425, tZ));
+  const tX = -0.95, tZ = 0.75;
+  // the old family sarcophagus in the middle: Lisa's diary lies on its lid
+  const sarc = prop('tombB', { height: 0.85, grey: 0.8 });
+  if (sarc) {
+    sarc.position.set(tX, 0, tZ);
+    sarc.rotation.y = Math.PI / 2;
+    scene.add(sarc);
+  } else scene.add(rbox(0.7, 0.85, 1.2, 0.02, mat(0x6a665e, { roughness: 1 }), tX, 0.425, tZ));
+  // church candles under Bruno's niche, burnt low
+  for (const dx of [-0.12, 0.1]) {
+    const c = prop('candleM', { height: 0.12 + (dx > 0 ? 0.03 : 0) });
+    if (!c) break;
+    c.position.set(bp.x + dx, 0, -D / 2 + 0.25);
+    scene.add(c);
+  }
   const cnd = candle(0.25);
-  cnd.group.position.set(-0.4, 0.85, tZ - 0.1);
+  cnd.group.position.set(tX - 0.1, 0.85, tZ - 0.35);
   scene.add(cnd.group);
   const diary = new THREE.Group();
   diary.add(rbox(0.22, 0.04, 0.3, 0.006, mat(0x3a1a1a, { roughness: 0.7 }), 0, 0.02, 0));
-  diary.position.set(0.15, 0.86, tZ);
+  diary.position.set(tX + 0.05, 0.86, tZ + 0.1);
   diary.rotation.y = -0.2;
   scene.add(diary);
-  const done = () => !!g.flag('ch.done');
   // the stairs back up
   for (let i = 0; i < 6; i++) scene.add(rbox(1.0, 0.05, 0.3, 0.01, stoneFloor(), 0, 0.15 + i * 0.3, D / 2 - 0.3 - i * 0.05));
 
-  const hDiary = hitBox(0.35, 0.15, 0.4, 0.15, 0.9, tZ, 'diary');
+  const hDiary = hitBox(0.35, 0.15, 0.4, tX + 0.05, 0.9, tZ + 0.1, 'diary');
   const hUp = hitBox(1.1, 2.0, 0.6, 0, 1.0, D / 2 - 0.4, 'up');
   const hNiches = hitBox(W, 2.0, 4.4, 0, 1.0, -0.1, 'niches');
+  const hWall = NICHES.map((_, i) => {
+    const p = nichePos(i);
+    const hb = hitBox(nW, nH, 0.2, p.x, p.y, wallZ + 0.12, 'niche' + i);
+    scene.add(hb);
+    return hb;
+  });
   scene.add(hDiary, hUp, hNiches);
   const say = (k: string) => g.say(k);
 
@@ -92,25 +151,32 @@ export function createChiesaCripta(g: Game): Location {
       if (item) return g.nope();
       g.audio.sfx('paper');
       await g.ui.doc(t('ch.diaryTitle'), t('ch.diary'), true);
-      if (done()) return;
+      if (g.flag('ch.cryptDone')) return;
       // and then he remembers
       await g.ui.fadeOut(800);
       g.audio.rec('possessed', { gain: 0.35, dur: 4 });
       await g.ui.memory(t('mem.diego.title'), panels);
       g.diaryPage('memDiego');
       await g.ui.fadeIn(600);
-      // she's here
-      // she's here: a flash of her, as she was
+      // she's here: a flash of her, as she was; then her
       await g.memoryFlash('mem_bruno_3', 900);
-      await g.say([{ who: 'lisa', key: 'ch.lisa1' }, { who: 'diego', key: 'ch.lisa2' }, { who: 'lisa', key: 'ch.lisa3' }]);
-      g.set('ch.done');
-      g.give('suitcasekey');
-      g.audio.sfx('pickup');
-      await say('ch.keyTaken');
-      g.rebuild('map');
-      // the butcher's is not the same place any more
-      g.rebuild('macelleria');
+      g.audio.rec('ghostwhisper', { gain: 0.6 });
+      await lisa.appear();
+      await g.say([{ who: 'lisa', key: 'ch.lisa1' }, { who: 'diego', key: 'ch.lisa2' }, { who: 'lisa', key: 'ch.lisa3' }, { who: 'lisa', key: 'ch.lisa4' }]);
+      await lisa.vanish();
+      g.set('ch.cryptDone');
+      g.note('note.notHere');
+      await g.say([{ who: 'diego', key: 'ch.lisa5' }]);
     } },
+    ...hWall.map((hb, i): Hotspot => ({
+      id: 'niche' + i,
+      obj: hb,
+      view: 'wall',
+      tap: async (item) => {
+        if (item) return g.nope();
+        return say('ch.niche' + i);
+      },
+    })),
     { id: 'niches', obj: hNiches, lowPriority: true, tap: async (item) => {
       if (item) return g.nope();
       return say('ch.niches');
@@ -133,11 +199,13 @@ export function createChiesaCripta(g: Game): Location {
     dark: () => true,
     views: {
       main: { pos: [0, 1.6, 1.6], look: [0, 0.9, -2.0], yaw: 60, pitch: 18 },
-      table: { pos: [0.1, 1.45, tZ + 0.8], look: [0.1, 0.86, tZ], parent: 'main', yaw: 20, pitch: 12, fov: 55 },
+      table: { pos: [tX + 0.75, 1.45, tZ + 0.5], look: [tX, 0.86, tZ + 0.1], parent: 'main', yaw: 20, pitch: 12, fov: 55 },
+      wall: { pos: [0, 1.4, 0.4], look: [0, 1.2, -D / 2], parent: 'main', yaw: 25, pitch: 15, fov: 62 },
     },
     hotspots,
     update: (dt, time) => {
       motes.update(dt, time);
+      lisa.update(dt, time, g.engine.camera);
       const f = 0.85 + Math.sin(time * 9) * 0.08 + Math.sin(time * 23) * 0.05;
       cnd.light.intensity = 0.8 * f;
       cnd.flame.scale.y = 1.8 * f;

@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import { Game, Location, Hotspot } from '../game';
 import { room, rbox, mesh, dust, textPlane, hitBox, woodMaterial, mat, cyl, uvInk } from '../builders';
 import { t } from '../i18n';
-import { stoneWall, stoneFloor, pew, candle, sleep, churchHint } from './chiesa_common';
+import { stoneWall, stoneFloor, pew, candle, sleep, churchHint, lisaGhostAt } from './chiesa_common';
 import { prop } from '../models';
 
 /**
  * San Michele — the nave. Pews, the altar, the hymn board (today: 24), the hymn books on the
- * pews, the confessional. Doors: the bell tower (Paolo's key), the sacristy, the cemetery.
+ * pews, the confessional (Lisa appears there: «find me»). Doors: the bell tower (Nello's key), the
+ * sacristy, the cemetery.
  */
 export function createChiesaNavata(g: Game): Location {
   const scene = new THREE.Scene();
@@ -79,7 +80,7 @@ export function createChiesaNavata(g: Game): Location {
     return c;
   });
   // the hymn board, right of the altar
-  const board = textPlane([t('ch.boardTitle'), '24', '117', '3'], 0.6, 0.9, { bg: '#1a1612', fg: '#e8e2d0', size: 30, px: 200, border: '#6a5a40' });
+  const board = textPlane([t('ch.boardTitle'), '13', '117', '3'], 0.6, 0.9, { bg: '#1a1612', fg: '#e8e2d0', size: 30, px: 200, border: '#6a5a40' });
   board.position.set(2.6, 2.4, -4.2);
   board.rotation.y = -0.5;
   scene.add(board);
@@ -96,6 +97,8 @@ export function createChiesaNavata(g: Game): Location {
   conf.position.set(-W / 2 + 0.5, 0, -0.6);
   conf.rotation.y = Math.PI / 2;
   scene.add(conf);
+  // Lisa, when she shows herself: just in front of the confessional
+  const lisa = lisaGhostAt(scene, -W / 2 + 1.25, 0, -0.6, Math.PI / 2);
   // in the confessional, in invisible ink: someone else came here to confess
   const confInk = uvInk([t('ch.uvConf1'), t('ch.uvConf2')], 0.9, 0.36);
   confInk.position.set(-W / 2 + 0.015, 2.75, -0.6);
@@ -165,7 +168,12 @@ export function createChiesaNavata(g: Game): Location {
       g.audio.sfx('whisper');
       if (!g.flag('ch.conf')) {
         g.set('ch.conf');
-        return g.say([{ who: 'diego', key: 'ch.conf1' }, { who: 'lisa', key: 'ch.conf2' }, { who: 'diego', key: 'ch.conf3' }]);
+        await say('ch.conf1');
+        g.audio.rec('ghostwhisper', { gain: 0.6 });
+        await lisa.appear();
+        await g.say([{ who: 'lisa', key: 'ch.conf2' }]);
+        await lisa.vanish();
+        return say('ch.conf3');
       }
       return say('ch.confAgain');
     } },
@@ -228,6 +236,7 @@ export function createChiesaNavata(g: Game): Location {
     hotspots,
     update: (dt, time) => {
       motes.update(dt, time);
+      lisa.update(dt, time, g.engine.camera);
       candles.forEach((c, i) => {
         const f = 0.85 + Math.sin(time * 9 + i * 2) * 0.08 + Math.sin(time * 23 + i) * 0.05;
         c.light.intensity = 0.6 * f;

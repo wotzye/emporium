@@ -24,7 +24,7 @@ export function lisaInk(g: Game, id: LisaUv, w = 0.95, h = 0.36) {
       await g.say([{ who: 'diego', key: n === 1 ? 'uv.first' : n === LISA_UV.length ? 'uv.all' : 'uv.more' }]);
       // say plainly how many are left, and what they're for
       if (n < LISA_UV.length) await g.say([{ who: 'diego', key: 'uv.left', vars: { n: LISA_UV.length - n } }]);
-      if (n === LISA_UV.length && g.has('towerkey')) await g.say('uv.allChurch');
+      if (n === LISA_UV.length && g.has('churchkey')) await g.say('uv.allChurch');
       if (n === LISA_UV.length) g.diaryPage('lisaUv');
     },
   });

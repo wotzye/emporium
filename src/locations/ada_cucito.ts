@@ -14,7 +14,7 @@ export const SEW_RHYTHM = 'LSLS';
 
 /**
  * Ada's sewing room: Ada la sarta. She sewed for the whole village: the barber's white coat,
- * Clara's communion dress, Paolo's uniform taken in. On the dress form, Ettore's army jacket,
+ * Clara's communion dress, Bruno's apron reinforced. On the dress form, Ettore's army jacket,
  * the one she mended every year. The drawers open on her goddaughter Clara's birthday; thread the
  * machine, work the treadle in time with the waltz on the gramophone, and the machine stitches a
  * message by itself: NELL'ORLO. In the hem of the jacket, the glasses.

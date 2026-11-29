@@ -17,7 +17,7 @@ export function radioWall() {
   return wallM;
 }
 
-/** The frequency Paolo's beacon spells out (MHz), and where the dial starts. */
+/** The frequency the beacon spells out (MHz), and where the dial starts. */
 export const FREQ_OK = 7.045;
 export const FREQ_START = 7.0;
 /** «fine trasmissione»: SK, sent as one sign */

@@ -153,10 +153,10 @@ export function createRadioNegozio(g: Game): Location {
   padlock.rotation.y = -Math.PI / 2;
   padlock.visible = !stairsOpen();
   stairPivot.add(padlock);
-  const paoloTag = textPlane([t('radio.roomDoor')], 0.3, 0.09, { bg: '#d9cfb6', size: 20, px: 64 });
-  paoloTag.position.set(-0.04, 1.6, -0.42);
-  paoloTag.rotation.y = -Math.PI / 2;
-  stairPivot.add(paoloTag);
+  const roomTag = textPlane([t('radio.roomDoor')], 0.3, 0.09, { bg: '#d9cfb6', size: 20, px: 64 });
+  roomTag.position.set(-0.04, 1.6, -0.42);
+  roomTag.rotation.y = -Math.PI / 2;
+  stairPivot.add(roomTag);
   scene.add(stairPivot);
   if (stairsOpen()) stairPivot.rotation.y = -1.3;
 

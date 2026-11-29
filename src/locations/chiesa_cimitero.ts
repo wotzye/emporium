@@ -1,18 +1,22 @@
 import * as THREE from 'three';
 import { prop } from '../models';
 import { Game, Location, Hotspot } from '../game';
-import { rbox, mesh, textPlane, hitBox, mat, plasterMaterial, uvInk, woodMaterial } from '../builders';
+import { Interaction } from '../game';
+import { rbox, mesh, textPlane, hitBox, mat, plasterMaterial, uvInk, woodMaterial, cyl } from '../builders';
 import { t } from '../i18n';
-import { sleep, churchHint, KNOCK, pigeon, tickPigeons } from './chiesa_common';
+import { sleep, churchHint, KNOCK, pigeon, tickPigeons, lisaGhostAt } from './chiesa_common';
 
 /**
  * The little cemetery behind San Michele. An iron gate (the key was in the reliquary), the graves
- * of people you have met in the shops, and one with a plain wooden cross and no name: in UV light,
- * it has one. At the back, the chapel over the crypt: you knock the way Paolo's note says.
+ * of people you have met in the shops, and one with a plain wooden cross and no name: Lisa's, says
+ * the faded writing on it. At the back, the chapel over the Corsini family tomb: you knock the way
+ * Diego and Lisa knocked as children. After the tomb, Lisa says she isn't where everyone thinks:
+ * the gravedigger's shed (the key is in the sexton's jacket, in the sacristy) has a shovel. Dig
+ * the grave: in the coffin, only stones wrapped in a sheet. And Lisa, at last, tells him where to go.
  */
 const GRAVES: [string, string][] = [
   ['Ettore Rinaldi', '1919 – 1971'],
-  ['Paolo Gatti', '1952 – 1973'],
+  ['Nello Sartori', '1921 – 1975'],
   ['Clara Sala', '1958 – 1974'],
   ['Aldo Morandi', '1928 – 1974'],
   ['Giulio Ferri', '1914 – 1974'],
@@ -71,7 +75,50 @@ export function createChiesaCimitero(g: Game): Location {
   });
   // the one with no name: fresh earth, a plain wooden cross
   const lX = 2.6, lZ = -3.6;
-  scene.add(mesh(new THREE.BoxGeometry(0.8, 0.12, 1.5), mat(0x2a241e, { roughness: 1 }), lX, 0.06, lZ + 0.6));
+  const mound = mesh(new THREE.BoxGeometry(0.8, 0.12, 1.5), mat(0x2a241e, { roughness: 1 }), lX, 0.06, lZ + 0.6);
+  scene.add(mound);
+  // as you dig: the hole darkens, the pile of earth beside it grows, then the coffin lid shows
+  const holeM = new THREE.MeshBasicMaterial({ color: 0x0a0806, transparent: true, opacity: 0 });
+  const hole = mesh(new THREE.PlaneGeometry(0.8, 1.5), holeM, lX, 0.004, lZ + 0.6, false);
+  hole.rotation.x = -Math.PI / 2;
+  hole.userData.noPick = true;
+  scene.add(hole);
+  const pile = mesh(new THREE.SphereGeometry(0.5, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x3a3028, { roughness: 1 }), lX - 0.85, 0, lZ + 0.6, false);
+  pile.scale.set(0.9, 0.001, 1.4);
+  scene.add(pile);
+  const coffin = new THREE.Group();
+  const coffinWood = woodMaterial({ base: '#3a2a1c' });
+  coffin.add(mesh(new THREE.PlaneGeometry(0.56, 1.3), new THREE.MeshBasicMaterial({ color: 0x050403 }), 0, 0.006, 0, false).rotateX(-Math.PI / 2));
+  const lidPivot = new THREE.Group();
+  lidPivot.position.set(0.28, 0.02, 0);
+  lidPivot.add(rbox(0.56, 0.03, 1.3, 0.01, coffinWood, -0.28, 0, 0));
+  coffin.add(lidPivot);
+  // inside: a sheet, and the shapes of stones under it
+  const sheet = mesh(new THREE.PlaneGeometry(0.5, 1.2, 8, 16), mat(0xbcb6aa, { roughness: 1 }), 0, 0.012, 0, false);
+  sheet.rotation.x = -Math.PI / 2;
+  {
+    const pp = sheet.geometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pp.count; i++) pp.setZ(i, Math.abs(Math.sin(pp.getX(i) * 13) * Math.cos(pp.getY(i) * 9)) * 0.05);
+    sheet.geometry.computeVertexNormals();
+  }
+  coffin.add(sheet);
+  for (let k = 0; k < 4; k++) coffin.add(mesh(new THREE.DodecahedronGeometry(0.06 + (k % 2) * 0.02), mat(0x7a766e, { roughness: 1 }), -0.12 + (k % 2) * 0.22, 0.04, -0.45 + k * 0.3));
+  coffin.position.set(lX, 0, lZ + 0.6);
+  scene.add(coffin);
+  let lisaMsgRef: THREE.Object3D | null = null;
+  let dug = Number(g.flag('ch.digP') ?? 0);
+  const DIG_DONE = 40;
+  const showDig = () => {
+    const k = Math.min(1, dug / DIG_DONE);
+    if (lisaMsgRef) lisaMsgRef.visible = k < 0.3;
+    mound.scale.y = Math.max(0.02, 1 - k);
+    mound.position.y = 0.06 * mound.scale.y;
+    holeM.opacity = k * 0.95;
+    pile.scale.y = 0.001 + k * 0.45;
+    coffin.visible = !!g.flag('ch.dug');
+    if (g.flag('ch.coffin')) lidPivot.rotation.z = 2.2;
+  };
+  showDig();
   const cross = new THREE.Group();
   const wd = woodMaterial({ base: '#4a3a2a' });
   const realCross = prop('crossM', { height: 1.0 });
@@ -99,21 +146,78 @@ export function createChiesaCimitero(g: Game): Location {
   lisaMsg.rotation.x = -Math.PI / 2;
   lisaMsg.position.set(lX, 0.125, lZ + 0.75);
   scene.add(lisaMsg);
+  lisaMsgRef = lisaMsg;
+  lisaMsg.visible = !g.flag('ch.digStart');
+
+  const lisa = lisaGhostAt(scene, lX + 0.9, 0, lZ + 0.4, -Math.PI / 2 - 0.4);
+
+  // ---------------- the gravedigger's shed (right, by the wall) ----------------
+  const shX = 4.9, shZ = 0.2;
+  const shWood = woodMaterial({ base: '#3a2e22', plank: true });
+  scene.add(rbox(1.1, 1.9, 1.2, 0.02, shWood, shX, 0.95, shZ));
+  const shRoof = rbox(1.3, 0.08, 1.4, 0.01, mat(0x2a2826, { roughness: 1 }), shX, 1.95, shZ);
+  shRoof.rotation.z = 0.12;
+  scene.add(shRoof);
+  scene.add(mesh(new THREE.PlaneGeometry(0.62, 1.5), new THREE.MeshBasicMaterial({ color: 0x050505 }), shX - 0.556, 0.75, shZ, false).rotateY(-Math.PI / 2));
+  const shDoor = new THREE.Group();
+  shDoor.userData.passThrough = true;
+  shDoor.position.set(shX - 0.58, 0, shZ - 0.31);
+  shDoor.add(rbox(0.04, 1.5, 0.62, 0.01, woodMaterial({ base: '#4a3a2a', plank: true }), 0, 0.75, 0.31));
+  const shLock = rbox(0.05, 0.07, 0.03, 0.006, mat(0x6b5c3a, { metalness: 0.8 }), -0.03, 0.85, 0.55);
+  shDoor.add(shLock);
+  scene.add(shDoor);
+  const shedOpen = () => !!g.flag('ch.shed');
+  if (shedOpen()) {
+    shDoor.rotation.y = -1.4;
+    shLock.visible = false;
+  }
+  // inside, leaning against the wall: the shovel
+  const shovel = new THREE.Group();
+  const spade = prop('spadeM', { height: 1.05, rot: [-Math.PI / 2, 0, 0], grey: 0.9 });
+  if (spade) shovel.add(spade);
+  else {
+    shovel.add(cyl(0.015, 0.015, 1.0, woodMaterial({ base: '#6a5038' }), 0, 0.6, 0, 6));
+    shovel.add(rbox(0.2, 0.26, 0.015, 0.01, mat(0x5a5a58, { metalness: 0.7, roughness: 0.5 }), 0, 0.12, 0));
+  }
+  shovel.position.set(shX - 0.3, 0, shZ + 0.15);
+  shovel.rotation.set(0.15, Math.PI / 2, 0);
+  shovel.visible = shedOpen() && !g.flag('ch.shovel');
+  const shedLight = new THREE.PointLight(0xffd9a0, 0.9, 2.2, 1.6);
+  shedLight.position.set(shX - 0.2, 1.5, shZ);
+  scene.add(shedLight);
+  scene.add(shovel);
+  const shSign = textPlane([t('ch.shedSign')], 0.5, 0.1, { bg: '#8a857a', fg: '#1a1814', size: 26, px: 64 });
+  shSign.position.set(shX - 0.56, 1.68, shZ);
+  shSign.rotation.y = -Math.PI / 2;
+  scene.add(shSign);
 
   // ---------------- the chapel over the crypt (back left) ----------------
   const cX = -3.6, cZ = -4.9;
-  scene.add(rbox(1.8, 2.4, 1.6, 0.03, stone, cX, 1.2, cZ));
-  const roofC = new THREE.Mesh(new THREE.ConeGeometry(1.4, 0.8, 4), mat(0x2a2826, { roughness: 1 }));
-  roofC.position.set(cX, 2.8, cZ);
-  roofC.rotation.y = Math.PI / 4;
-  scene.add(roofC);
+  // the Corsini chapel: a little gothic mausoleum, if the model is in
+  const maus = prop('mausoleumM', { height: 2.9, turn: Math.PI / 2, grey: 0.85 });
   const cryptDoor = rbox(0.8, 1.7, 0.06, 0.01, woodMaterial({ base: '#2a2018' }), cX, 0.85, cZ + 0.82);
-  // the real old door, peeling, if the model is in
-  const oldDoor = prop('greenDoor', { height: 1.75, grey: 0.75 });
-  if (oldDoor) {
-    oldDoor.position.set(cX, 0, cZ + 0.81);
-    scene.add(oldDoor);
-  } else scene.add(cryptDoor);
+  let chapelFront = cZ + 0.82;
+  if (maus) {
+    maus.position.set(cX, 0, cZ);
+    scene.add(maus);
+    const bb = new THREE.Box3().setFromObject(maus);
+    chapelFront = bb.max.z;
+  } else {
+    scene.add(rbox(1.8, 2.4, 1.6, 0.03, stone, cX, 1.2, cZ));
+    const roofC = new THREE.Mesh(new THREE.ConeGeometry(1.4, 0.8, 4), mat(0x2a2826, { roughness: 1 }));
+    roofC.position.set(cX, 2.8, cZ);
+    roofC.rotation.y = Math.PI / 4;
+    scene.add(roofC);
+    const oldDoor = prop('greenDoor', { height: 1.75, grey: 0.75 });
+    if (oldDoor) {
+      oldDoor.position.set(cX, 0, cZ + 0.81);
+      scene.add(oldDoor);
+    } else scene.add(cryptDoor);
+  }
+  // a faint light at the chapel door, so it can be found at night
+  const chapelLamp = new THREE.PointLight(0xffd9a0, 1.2, 4, 1.6);
+  chapelLamp.position.set(cX + 0.3, 1.8, chapelFront + 0.8);
+  scene.add(chapelLamp);
 
   // ---------------- more of the dead, at the back; pigeons on the wall ----------------
   for (const [x, z, r, sc] of [[0.6, -5.3, 0.1, 1.0], [4.4, -5.3, -0.15, 1.1], [4.6, -3.0, -1.2, 0.95], [-5.0, -2.2, 1.3, 1.0]] as const) {
@@ -133,7 +237,9 @@ export function createChiesaCimitero(g: Game): Location {
     pg.rotation.y = r;
     scene.add(pg);
   }
-  scene.add(textPlane([t('ch.cryptSign')], 0.6, 0.12, { bg: '#8a857a', fg: '#1a1814', size: 26, px: 64 }).translateX(cX).translateY(2.0).translateZ(cZ + 0.81));
+  const cSign = textPlane([t('ch.cryptSign')], 0.8, 0.13, { bg: '#8a857a', fg: '#1a1814', size: 30, px: 96 });
+  cSign.position.set(cX, maus ? 2.05 : 2.0, chapelFront + 0.02);
+  scene.add(cSign);
 
   // ---------------- hotspots ----------------
   const hGate = hitBox(3.0, 2.0, 0.4, 0, 1.0, gateZ, 'gate');
@@ -143,7 +249,11 @@ export function createChiesaCimitero(g: Game): Location {
     return hb;
   });
   const hCross = hitBox(0.8, 1.1, 1.6, lX, 0.55, lZ + 0.4, 'cross');
-  const hCrypt = hitBox(1.0, 1.8, 0.3, cX, 0.9, cZ + 0.85, 'crypt');
+  const hCrypt = hitBox(1.0, 1.9, 0.4, cX, 0.95, chapelFront + 0.05, 'crypt');
+  const hShed = hitBox(0.3, 1.6, 0.8, shX - 0.6, 0.8, shZ, 'shed');
+  const hShovel = hitBox(0.4, 1.2, 0.4, shX - 0.3, 0.6, shZ + 0.15, 'shovel');
+  const hCoffin = hitBox(0.7, 0.3, 1.4, lX, 0.1, lZ + 0.6, 'coffin');
+  scene.add(hShed, hShovel, hCoffin);
   const hBack = hitBox(2.0, 2.2, 0.3, 0, 1.1, 4.0, 'back');
   scene.add(hGate, hCross, hCrypt, hBack);
   const say = (k: string) => g.say(k);
@@ -178,10 +288,75 @@ export function createChiesaCimitero(g: Game): Location {
         return say('ch.graveOf' + i);
       },
     })),
-    { id: 'cross', obj: hCross, view: 'lisa', when: () => gateOpen(), tap: async (item) => {
+    { id: 'cross', obj: hCross, view: 'lisa', when: () => gateOpen() && !g.flag('ch.dug'), tap: async (item) => {
+      if (item && item !== 'shovel') return g.nope();
+      if (!g.flag('ch.grave')) return revealGrave();
+      if (!g.flag('ch.cryptDone')) return say(g.has('shovel') ? 'ch.digNotYet' : 'ch.crossAfter');
+      if (!g.has('shovel')) return say('ch.needShovel');
+      if (!g.flag('ch.digStart')) {
+        g.set('ch.digStart');
+        g.deselect();
+        return g.say([{ who: 'diego', key: 'ch.dig1' }, { who: 'diego', key: 'ch.dig2' }]);
+      }
+      return say('ch.digHow');
+    } },
+    { id: 'coffin', obj: hCoffin, view: 'lisa', when: () => !!g.flag('ch.dug') && !g.flag('ch.done'), tap: async (item) => {
       if (item) return g.nope();
-      if (g.flag('ch.grave')) return say('ch.crossAfter');
-      return say(g.has('uvlens') ? 'ch.crossUv' : 'ch.cross');
+      if (!g.flag('ch.coffin')) {
+        g.set('ch.coffin');
+        g.audio.sfx('creak');
+        for (let i = 0; i <= 20; i++) {
+          lidPivot.rotation.z = (i / 20) * 2.2;
+          await sleep(35);
+        }
+        await g.say([{ who: 'diego', key: 'ch.coffin1' }, { who: 'diego', key: 'ch.coffin2' }]);
+      }
+      // Lisa, by the empty grave
+      g.audio.rec('ghostwhisper', { gain: 0.6 });
+      await lisa.appear();
+      await g.say([
+        { who: 'lisa', key: 'ch.end1' },
+        { who: 'diego', key: 'ch.end2' },
+        { who: 'lisa', key: 'ch.end3' },
+        { who: 'lisa', key: 'ch.end4' },
+        { who: 'lisa', key: 'ch.end5' },
+      ]);
+      g.give('suitcasekey');
+      g.audio.sfx('pickup');
+      await g.say([{ who: 'lisa', key: 'ch.end6' }]);
+      await lisa.vanish();
+      g.set('ch.done');
+      g.note('note.lisaDream');
+      await g.say([{ who: 'diego', key: 'ch.end7' }]);
+      g.rebuild('map');
+      g.rebuild('macelleria');
+    } },
+    { id: 'shed', obj: hShed, view: 'shed', when: () => !shedOpen(), tap: async (item) => {
+      if (item === 'shedkey2') {
+        g.deselect();
+        g.take('shedkey2');
+        g.set('ch.shed');
+        g.audio.sfx('unlock');
+        shLock.visible = false;
+        g.audio.sfx('creak');
+        for (let i = 0; i <= 20; i++) {
+          shDoor.rotation.y = -(i / 20) * 1.4;
+          await sleep(25);
+        }
+        shovel.visible = !g.flag('ch.shovel');
+        return say('ch.shedOpen');
+      }
+      if (item) return g.nope();
+      g.audio.sfx('wrong');
+      return say(g.has('shedkey2') ? 'ch.shedUseKey' : 'ch.shedLocked');
+    } },
+    { id: 'shovel', obj: hShovel, view: 'shed', when: () => shedOpen() && shovel.visible, tap: async (item) => {
+      if (item) return g.nope();
+      shovel.visible = false;
+      g.set('ch.shovel');
+      g.give('shovel');
+      g.audio.sfx('pickup');
+      return say(g.flag('ch.cryptDone') ? 'ch.shovelTaken' : 'ch.shovelTakenEarly');
     } },
     { id: 'crypt', exit: () => !!g.flag('ch.crypt'), obj: hCrypt, view: 'chapel', when: () => gateOpen(), tap: async (item) => {
       if (item) return g.nope();
@@ -209,13 +384,47 @@ export function createChiesaCimitero(g: Game): Location {
   ];
   if (g.flag('ch.crypt')) cryptDoor.position.x -= 0.6;
 
+  let digT = 0;
+  const interactions: Interaction[] = [
+    {
+      kind: 'rub',
+      obj: mound,
+      when: () => g.viewName === 'lisa' && !!g.flag('ch.digStart') && g.has('shovel') && !g.flag('ch.dug'),
+      onRub: () => {
+        const now = performance.now();
+        if (now - digT < 90) return;
+        digT = now;
+        dug++;
+        if (dug % 4 === 0) g.audio.sfx('scrape');
+        showDig();
+      },
+      onEnd: async () => {
+        g.set('ch.digP', dug);
+        if (dug < DIG_DONE) {
+          if (dug > DIG_DONE * 0.6 && !g.flag('ch.digHalf')) {
+            g.set('ch.digHalf');
+            return say('ch.digAlmost');
+          }
+          return;
+        }
+        g.set('ch.dug');
+        g.audio.sfx('thud');
+        showDig();
+        return say('ch.digDone');
+      },
+    },
+  ];
+
   return {
     id: 'chiesa_cimitero',
     nameKey: 'place.chCimitero',
     next: ['chiesa_navata', 'chiesa_cripta'],
     scene,
     drone: 'map',
-    update: (dt) => tickPigeons(dt),
+    update: (dt, time) => {
+      tickPigeons(dt);
+      lisa.update(dt, time, g.engine.camera);
+    },
     startView: 'main',
     exitTo: 'chiesa_navata',
     exposure: 1.2,
@@ -224,9 +433,11 @@ export function createChiesaCimitero(g: Game): Location {
       gate: { pos: [0, 1.6, 3.4], look: [0, 1.1, gateZ], parent: 'main', yaw: 20, pitch: 12 },
       graves: { pos: [-1.0, 1.6, 1.0], look: [-1.2, 0.5, -2.5], parent: 'main', yaw: 35, pitch: 15 },
       lisa: { pos: [lX - 0.15, 1.5, lZ + 1.8], look: [lX, 0.42, lZ + 0.3], parent: 'main', yaw: 20, pitch: 15, fov: 55 },
-      chapel: { pos: [cX + 0.6, 1.6, cZ + 2.6], look: [cX, 1.1, cZ + 0.8], parent: 'main', yaw: 20, pitch: 12 },
+      chapel: { pos: [cX + 0.6, 1.6, chapelFront + 2.2], look: [cX, 1.2, chapelFront], parent: 'main', yaw: 20, pitch: 12 },
+      shed: { pos: [shX - 2.4, 1.6, shZ + 0.4], look: [shX - 0.5, 0.9, shZ], parent: 'main', yaw: 20, pitch: 12 },
     },
     hotspots,
+    interactions,
     enter: async () => {
       if (!g.flag('ch.cemEntered')) {
         g.set('ch.cemEntered');

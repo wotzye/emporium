@@ -5,8 +5,8 @@ import { prop, cursify, type ModelId } from '../models';
 import { t } from '../i18n';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-/** the day Lisa went away: 24 October 1974 (the register in the sacristy) */
-export const SUITCASE_CODE = '241074';
+/** the day Lisa went away: 13 March 1975 (the register in the sacristy) */
+export const SUITCASE_CODE = '130375';
 /** the four suitcases on the high shelf, left to right: whose dream is in each */
 const HIGH = ['Aldo', 'Ada', 'Nello', 'LISA'] as const;
 const LISA_IDX = 3;

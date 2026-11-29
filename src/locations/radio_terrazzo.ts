@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Game, Location, Hotspot, Interaction } from '../game';
 import { rbox, mesh, textPlane, hitBox, woodMaterial, plasterMaterial, mat, cyl, cursedMat, liveCanvas, handwheel } from '../builders';
 import { figureGhost } from '../characters';
-import { prop } from '../models';
+import { prop, cursify } from '../models';
 import { t } from '../i18n';
 import { radioHint } from './radio_negozio';
 import { valveRadio, ether, beacon, sleep, FREQ_OK, FREQ_START, SK } from './radio_common';
@@ -178,9 +178,13 @@ export function createRadioTerrazzo(g: Game): Location {
   scene.add(key);
   // the red transistor radio
   const radiolina = new THREE.Group();
-  radiolina.add(rbox(0.16, 0.1, 0.045, 0.01, cursedMat(), 0, 0.05, 0));
-  radiolina.add(mesh(new THREE.CircleGeometry(0.03, 16), mat(0x2a0a0a), -0.035, 0.05, 0.0235, false));
-  radiolina.add(cyl(0.003, 0.003, 0.3, mat(0x9a9a98, { metalness: 1 }), 0.06, 0.2, -0.01, 4).rotateZ(-0.3));
+  const rlModel = prop('redRadio', { width: 0.17 });
+  if (rlModel) radiolina.add(cursify(rlModel));
+  else {
+    radiolina.add(rbox(0.16, 0.1, 0.045, 0.01, cursedMat(), 0, 0.05, 0));
+    radiolina.add(mesh(new THREE.CircleGeometry(0.03, 16), mat(0x2a0a0a), -0.035, 0.05, 0.0235, false));
+    radiolina.add(cyl(0.003, 0.003, 0.3, mat(0x9a9a98, { metalness: 1 }), 0.06, 0.2, -0.01, 4).rotateZ(-0.3));
+  }
   radiolina.position.set(sX + 0.4, tY + 0.02, tZ + 0.12);
   radiolina.rotation.y = 0.3;
   const taken = () => !!g.flag('radio') || !!g.flag('placedRadio');
@@ -233,7 +237,7 @@ export function createRadioTerrazzo(g: Game): Location {
   drawDial();
   filament.color.set(on() ? 0xff9a50 : 0x3a2010);
 
-  // the sound: static, Paolo's beacon (only off his frequency), his voice (only on it)
+  // the sound: static, the beacon (only off its frequency), the voice (only on it)
   let eth: ReturnType<typeof ether> | null = null;
   let bea: ReturnType<typeof beacon> | null = null;
   const antOk = () => antElev > ELEV_OK;
