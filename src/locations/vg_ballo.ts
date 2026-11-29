@@ -38,7 +38,7 @@ function column(h: number, r: number) {
 export function createVgBallo(g: Game): Location {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0c0806);
-  scene.fog = new THREE.Fog(0x0c0806, 10, 26);
+  scene.fog = new THREE.Fog(0x0c0806, 15, 34);
   scene.userData.envIntensity = 0.12;
   scene.add(new THREE.HemisphereLight(0xffe8c8, 0x1a1008, 0.22));
   const W = 14, D = 14, H = 6.5;
@@ -65,7 +65,7 @@ export function createVgBallo(g: Game): Location {
   scene.add(ceil);
   for (const x of [-4.5, 4.5]) for (const z of [-4.5, 0, 4.5]) scene.add(column(H, 0.26).translateX(x).translateZ(z));
   // tall mirrors / windows with drapes on the back wall
-  for (const x of [-3, 0, 3]) {
+  for (const x of [0, 3]) {
     scene.add(mesh(new THREE.PlaneGeometry(1.6, 3.4), mat(0x1a2030, { metalness: 0.9, roughness: 0.08 }), x, 2.6, -D / 2 + 0.02, false));
     scene.add(rbox(1.8, 3.6, 0.06, 0.02, GOLD(), x, 2.6, -D / 2 + 0.005));
     for (const s of [-1, 1]) {
@@ -102,23 +102,41 @@ export function createVgBallo(g: Game): Location {
   tbl.position.set(5.6, 0, -5.4);
   scene.add(tbl);
   // the door to the cloakroom, back left: a velvet curtain under a small sign
-  const CLX = -5.4, CLZ = -D / 2 + 0.06;
+  const CLX = -3.0, CLZ = -D / 2 + 0.06;
   const cloak = new THREE.Group();
-  cloak.add(rbox(1.6, 2.7, 0.1, 0.02, GOLD(), 0, 1.35, 0));
-  const cc = drapedSheet(1.4, 2.5, 0.12);
-  cc.material = new THREE.MeshStandardMaterial({ color: 0x3a0c0a, roughness: 0.8, side: THREE.DoubleSide });
-  cc.position.set(0, 1.27, 0.1);
+  cloak.add(rbox(2.3, 3.4, 0.14, 0.03, GOLD(), 0, 1.7, 0));
+  cloak.add(rbox(2.6, 0.22, 0.24, 0.03, GOLD(), 0, 3.45, 0.04));
+  const cc = drapedSheet(2.0, 3.1, 0.14);
+  cc.material = new THREE.MeshStandardMaterial({ color: 0x8a2a20, roughness: 0.7, side: THREE.DoubleSide, emissive: 0x5a1a10, emissiveIntensity: 0.5 });
+  cc.position.set(0, 1.58, 0.12);
   cloak.add(cc);
-  const cs = textPlane([t('vg.cloakSign')], 1.2, 0.26, { bg: '#1a1410', fg: '#d8b860', size: 64, px: 96, font: "italic 64px 'Times New Roman', serif" });
-  cs.position.set(0, 2.95, 0.06);
+  const signTex = canvasTex(512, 128, (c, w, h) => {
+    c.fillStyle = '#1a1208';
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#e0c060';
+    c.lineWidth = 6;
+    c.strokeRect(8, 8, w - 16, h - 16);
+    c.fillStyle = '#ffe9a0';
+    c.font = "italic bold 70px 'Times New Roman', serif";
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(t('vg.cloakSign'), w / 2, h / 2 + 4);
+  });
+  const cs = mesh(new THREE.PlaneGeometry(2.0, 0.5), new THREE.MeshBasicMaterial({ map: signTex, fog: false }), 0, 3.85, 0.17, false);
   cloak.add(cs);
-  const cloakL = new THREE.PointLight(0xffd8a0, 4, 4, 1.6);
-  cloakL.position.set(0, 2.6, 0.8);
+  // two sconces and a warm light spilling out under the curtain
+  for (const sx of [-1.4, 1.4]) {
+    cloak.add(mesh(new THREE.SphereGeometry(0.09, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffe0a0 }), sx, 2.6, 0.25, false));
+    cloak.add(rbox(0.06, 0.3, 0.12, 0.01, GOLD(), sx, 2.42, 0.18));
+  }
+  const cloakL = new THREE.PointLight(0xffd8a0, 14, 7, 1.4);
+  cloakL.position.set(0, 2.6, 1.0);
   cloak.add(cloakL);
+  cloak.add(mesh(new THREE.PlaneGeometry(2.0, 0.6), new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0.25, depthWrite: false }), 0, 0.01, 0.6, false).rotateX(-Math.PI / 2));
   cloak.position.set(CLX, 0, CLZ);
   scene.add(cloak);
   // the lectern with the dress code, on the right, under its own little lamp
-  const LX = 3.6, LZ = 1.4;
+  const LX = 4.4, LZ = -1.6;
   const lectern = new THREE.Group();
   const lw = woodMaterial({ base: '#3a2416' });
   lectern.add(lathe([[0.001, 0], [0.22, 0], [0.2, 0.05], [0.06, 0.1], [0.05, 1.0], [0.08, 1.05], [0.001, 1.05]], lw, 0, 0, 0, 20));
@@ -144,7 +162,7 @@ export function createVgBallo(g: Game): Location {
   lectern.position.set(LX, 0, LZ);
   lectern.rotation.y = -0.5;
   scene.add(lectern);
-  const lecL = new THREE.SpotLight(0xfff0d0, 14, 5, 0.35, 0.5, 1.4);
+  const lecL = new THREE.SpotLight(0xfff0d0, 4, 5, 0.3, 0.5, 1.4);
   lecL.position.set(LX, H - 0.5, LZ + 0.4);
   lecL.target = lectern;
   scene.add(lecL);
@@ -153,13 +171,18 @@ export function createVgBallo(g: Game): Location {
   type Guest = ReturnType<typeof realGuest>;
   const pairs: { g: THREE.Group; ps: Guest[]; i: number }[] = [];
   const watchers: Guest[] = [];
-  const NP = 5;
-  const tones = [['#111111', '#6a1a2a'], ['#1a1a24', '#1a3a5a'], ['#111111', '#c8b88a'], ['#22201c', '#2a4a2a'], ['#111111', '#5a2a5a']];
+  // a full hall: how many depends on the graphics setting (each guest is a whole skinned body)
+  const q = g.save.settings.quality;
+  const NP = q === 'high' ? 10 : q === 'low' ? 5 : 8;
+  const NW = q === 'high' ? 8 : q === 'low' ? 3 : 6;
+  const MEN = ['#111111', '#1a1a24', '#141414', '#22201c', '#0e0e10'];
+  const GOWNS = ['#6a1a2a', '#1a3a5a', '#c8b88a', '#2a4a2a', '#5a2a5a', '#d8d0c0', '#3a2a1a', '#7a6a8a', '#1a1a1a', '#8a3a3a'];
+  const HAIR = [0x2a2622, 0x6a4a2a, 0x1a1412, 0x8a6a4a, 0xb8a888];
   if (realCharacters()) {
     for (let i = 0; i < NP; i++) {
       const pg = new THREE.Group();
-      const man = realGuest({ female: false, cloth: tones[i][0], hair: i % 2 ? 'hairParted' : 'hairBuzzed', dance: 'lead' });
-      const wom = realGuest({ female: true, cloth: tones[i][1], gown: tones[i][1], hair: i % 2 ? 'hairBuns' : 'hairLong', hairColor: [0x2a2622, 0x6a4a2a, 0x1a1412, 0x8a6a4a, 0x2a2622][i], dance: 'follow' });
+      const man = realGuest({ female: false, cloth: MEN[i % MEN.length], hair: i % 3 ? 'hairParted' : 'hairBuzzed', dance: 'lead', scale: 0.95 + (i % 3) * 0.03 });
+      const wom = realGuest({ female: true, cloth: GOWNS[i % GOWNS.length], gown: GOWNS[i % GOWNS.length], hair: i % 2 ? 'hairBuns' : 'hairLong', hairColor: HAIR[i % HAIR.length], dance: 'follow', scale: 0.88 + (i % 2) * 0.03 });
       man.group.position.z = -0.19;
       wom.group.position.z = 0.19;
       wom.group.rotation.y = Math.PI;
@@ -170,14 +193,16 @@ export function createVgBallo(g: Game): Location {
       scene.add(pg);
       pairs.push({ g: pg, ps: [man, wom], i });
     }
-    for (const [x, z, f] of [[-4.0, -4.2, true], [4.1, -2.4, false]] as const) {
-      const p = realGuest({ female: f, cloth: f ? '#3a2a4a' : '#141414', gown: '#3a2a4a' });
+    // those who watch: along the walls, in twos and threes
+    const SPOTS: [number, number, number, boolean][] = [[-6.2, -3.0, 1.2, true], [-6.0, -2.3, 1.6, false], [6.2, -3.6, -1.3, false], [6.0, -2.9, -1.7, true], [-6.2, 2.4, 1.4, true], [6.1, 2.0, -1.4, false], [-1.8, -6.2, 0.2, false], [2.2, -6.2, -0.2, true]];
+    SPOTS.slice(0, NW).forEach(([x, z, r, f], i) => {
+      const p = realGuest({ female: f, cloth: f ? GOWNS[(i + 3) % GOWNS.length] : MEN[i % MEN.length], gown: GOWNS[(i + 3) % GOWNS.length], hair: f ? (i % 2 ? 'hairLong' : 'hairBuns') : 'hairParted', hairColor: HAIR[(i + 1) % HAIR.length] });
       p.group.traverse((o) => (o.userData.noPick = true));
       p.group.position.set(x, 0, z);
-      p.group.rotation.y = x < 0 ? 0.6 : -0.6;
+      p.group.rotation.y = r;
       scene.add(p.group);
       watchers.push(p);
-    }
+    });
   }
   // the big suitcase in the middle: only once he is dressed properly
   const big = suitcase(1.5, 4, 0.6);
@@ -190,7 +215,7 @@ export function createVgBallo(g: Game): Location {
   scene.add(bigL);
 
   const hLectern = hitBox(0.7, 1.3, 0.7, LX, 0.65, LZ, 'lectern');
-  const hCloak = hitBox(1.6, 2.7, 0.4, CLX, 1.35, CLZ + 0.2, 'cloak');
+  const hCloak = hitBox(2.3, 3.4, 0.5, CLX, 1.7, CLZ + 0.25, 'cloak');
   const hBig = hitBox(1.7, 1.0, 1.2, 0, 0.5, -0.4, 'big');
   const hGram = hitBox(0.8, 1.5, 0.8, 5.6, 0.75, -5.4, 'gram');
   scene.add(hLectern, hCloak, hBig, hGram);
@@ -239,6 +264,7 @@ export function createVgBallo(g: Game): Location {
   ];
 
   let stopMusic: (() => void) | null = null;
+  let danceT = 7;
   return {
     id: 'vg_ballo',
     nameKey: 'place.vgBallo',
@@ -255,14 +281,19 @@ export function createVgBallo(g: Game): Location {
     hotspots,
     update: (dt, time) => {
       const dressed = !!g.flag('vg.d2');
+      // naked, the music plays on but nobody dances: they stand where they were and stare
+      const dancing = dressed || !!g.flag('vg.outfit');
+      if (dancing) danceT += dt;
       // the waltz: a slow turn around the hall, each couple turning gently on itself; when they
       // stare at him they stop where they are
       pairs.forEach((q) => {
-        if (dressed || g.flag('vg.outfit')) {
-          const a = time * 0.09 + q.i * ((Math.PI * 2) / NP);
-          const R = 2.5 + (q.i % 2) * 0.5;
-          q.g.position.set(Math.cos(a) * R, 0, -0.4 + Math.sin(a) * R * 0.8);
-          q.g.rotation.y = -a + Math.sin(time * 0.9 + q.i) * 0.6;
+        {
+          // two rings of dancers: inner and outer, each evenly spread
+          const ring = q.i % 2, nr = Math.ceil(NP / 2);
+          const a = danceT * (ring ? 0.07 : 0.09) + Math.floor(q.i / 2) * ((Math.PI * 2) / nr) + ring * 0.4;
+          const R = ring ? 3.6 : 2.1;
+          q.g.position.set(Math.cos(a) * R, 0, -0.6 + Math.sin(a) * R * 0.85);
+          if (dancing) q.g.rotation.y = -a + Math.sin(danceT * 0.9 + q.i) * 0.6;
         }
         if (!dressed && !g.flag('vg.outfit')) {
           // naked: frozen, turned towards him
@@ -277,11 +308,11 @@ export function createVgBallo(g: Game): Location {
     },
     enter: async () => {
       sync();
-      stopMusic = g.audio.loop('gramophone', { gain: 0.45 });
+      stopMusic = g.audio.waltz({ gain: 0.4 });
       if (!g.flag('vg.ballo')) {
         g.set('vg.ballo');
         await sleep(600);
-        await g.say([{ who: 'voci', key: 'vg.naked0' }, { who: 'diego', key: 'vg.naked1' }, { who: 'diego', key: 'vg.naked2' }]);
+        await g.say([{ who: 'diego', key: 'vg.naked1' }, { who: 'diego', key: 'vg.naked2' }]);
       } else if (g.flag('vg.outfit') && !g.flag('vg.d2')) {
         await sleep(400);
         if (outfitOk()) {

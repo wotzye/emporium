@@ -647,7 +647,7 @@ export function createVgCane(g: Game): Location {
       await fling(ball, new THREE.Vector3(2.6, 0.07, -2.4));
       return advance();
     } },
-    { id: 'ball2', obj: hBall2, lowPriority: true, tap: async (item) => {
+    { id: 'ball2', obj: hBall2, tap: async (item) => {
       if (item) return g.nope();
       return step() === 0 ? wrong('vg.dogBall2') : wrong();
     } },
@@ -685,15 +685,15 @@ export function createVgCane(g: Game): Location {
       }
       return g.say('vg.boxEmpty');
     } },
-    { id: 'slipper', obj: hSlip, lowPriority: true, tap: async (item) => {
+    { id: 'slipper', obj: hSlip, tap: async (item) => {
       if (item) return g.nope();
       return wrong();
     } },
-    { id: 'cat', obj: hCat, lowPriority: true, tap: async (item) => {
+    { id: 'cat', obj: hCat, tap: async (item) => {
       if (item) return g.nope();
       return wrong('vg.dogCat');
     } },
-    { id: 'bowl', obj: hBowl, lowPriority: true, tap: async (item) => {
+    { id: 'bowl', obj: hBowl, tap: async (item) => {
       if (item) return g.nope();
       return g.say('vg.bowl');
     } },

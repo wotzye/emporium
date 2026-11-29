@@ -139,6 +139,28 @@ export const modelsDone = () => allIn;
 export const modelsReady = new Promise<void>((r) => (allLoaded = () => { allIn = true; r(); }));
 let loading: Promise<void> | null = null;
 
+/** models a room asked for while they were not in yet (the room is rebuilt once they are) */
+export const missed = new Set<ModelId>();
+const inflight = new Map<ModelId, Promise<void>>();
+let gltfLoader: GLTFLoader | null = null;
+const modelUrl = (id: ModelId) => (import.meta.env.MODE === 'single' ? FILES[id].replace('models/', 'models-json/').replace('.glb', '.json') : FILES[id]);
+function loadOne(id: ModelId): Promise<void> {
+  if (cache[id]) return Promise.resolve();
+  let p = inflight.get(id);
+  if (!p) {
+    gltfLoader ??= new GLTFLoader();
+    p = gltfLoader
+      .loadAsync(modelUrl(id))
+      .then((g) => void (cache[id] = g))
+      .catch((e) => console.warn('model', id, e))
+      .finally(() => inflight.delete(id));
+    inflight.set(id, p);
+  }
+  return p;
+}
+/** load these first, now, side by side */
+export const loadNow = (ids: Iterable<ModelId>) => Promise.all([...ids].map(loadOne)).then(() => undefined);
+
 const CHAR_IDS: ModelId[] = ['male', 'female', 'hairLong', 'hairParted', 'hairBuzzed', 'beard', 'brows', 'hairBuns', 'merchant', 'butcherScale', 'fingers', 'hand', 'brain', 'meatHook', 'barberPole', 'streetLamp'];
 /** Resolves when the characters are in; props keep loading in the background. */
 export function preloadModels(onProgress?: (k: number) => void) {
@@ -160,13 +182,9 @@ export function preloadModels(onProgress?: (k: number) => void) {
       return;
     }
     if (cache[id]) return next();
-    loader
-      .loadAsync(url(id))
-      .then((g) => (cache[id] = g))
-      .catch(() => {})
-      .finally(() => (typeof requestIdleCallback === 'function' ? requestIdleCallback(() => next(), { timeout: 400 }) : setTimeout(next, 60)));
+    loadOne(id).finally(() => setTimeout(next, 30));
   };
-  // three lanes are enough to finish on the title screen on a decent connection
+  // four lanes in the background; a room that needs something sooner asks for it (loadNow)
   setTimeout(() => { next(); next(); next(); next(); }, 300);
   let done = 0;
   loading = Promise.all(
@@ -183,14 +201,20 @@ export function preloadModels(onProgress?: (k: number) => void) {
   return loading;
 }
 
-export const hasModel = (id: ModelId) => !!cache[id];
+export const hasModel = (id: ModelId) => {
+  if (!cache[id]) missed.add(id);
+  return !!cache[id];
+};
 /** The clips that came with a model (for the ones that move). */
 export const clips = (id: ModelId) => cache[id]?.animations ?? [];
 
 /** A fresh, independently posable copy. */
 export function instance(id: ModelId): THREE.Object3D | null {
   const g = cache[id];
-  if (!g) return null;
+  if (!g) {
+    missed.add(id);
+    return null;
+  }
   const o = skClone(g.scene);
   o.traverse((c) => {
     const m = c as THREE.Mesh;

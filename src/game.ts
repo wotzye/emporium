@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Engine, View } from './engine';
-import { modelsReady, modelsDone } from './models';
+import { modelsDone, missed, loadNow } from './models';
 import { UI, Line } from './ui';
 import { Audio, DroneKind } from './audio';
 import { t, setLang, getLang, Lang } from './i18n';
@@ -338,6 +338,7 @@ export class Game {
   }
 
   /** Forget a built location so it is rebuilt (e.g. lighting changes with progress). */
+  private recent: string[] = [];
   rebuild(id: string) {
     delete this.built[id];
   }
@@ -371,7 +372,17 @@ export class Game {
         return;
       }
       try {
+        // a neighbour built before its furniture arrived would be cached bare: don't keep it
+        const was = !!this.built[id];
+        missed.clear();
         const N = this.location(id);
+        if (!was && missed.size && !modelsDone()) {
+          delete this.built[id];
+          this.engine.disposeScene(N.scene, () => Object.values(this.built).map((b) => b.scene));
+          void loadNow([...missed]);
+          this.prewarmTimer = window.setTimeout(step, 400);
+          return;
+        }
         this.engine.prewarm(N.scene).finally(() => (this.prewarmTimer = window.setTimeout(step, 400)));
       } catch (e) {
         console.warn('prewarm', id, e);
@@ -387,18 +398,29 @@ export class Game {
     this.removeUpdater?.();
     this.selected = null;
     this.setHeld(null);
-    // a room built before its furniture has arrived would stay empty: wait for it (rarely needed)
-    if (!this.built[id] && id !== 'map' && !modelsDone()) {
-      // the room is built only once its furniture is in (a room built without it stays bare)
-      this.ui.toast(t('ui.loading'));
-      const nag = window.setInterval(() => this.ui.toast(t('ui.loading')), 2500);
-      await Promise.race([modelsReady, new Promise((r) => setTimeout(r, 40000))]);
-      clearInterval(nag);
+    // a room built before its furniture has arrived would stay bare: build it, see what it asked
+    // for that isn't in yet, fetch just that (first in the queue), and build it again
+    if (!this.built[id] && !modelsDone()) {
+      missed.clear();
+      this.location(id);
+      if (missed.size) {
+        this.ui.toast(t('ui.loading'));
+        const nag = window.setInterval(() => this.ui.toast(t('ui.loading')), 2500);
+        await Promise.race([loadNow([...missed]), new Promise((r) => setTimeout(r, 25000))]);
+        clearInterval(nag);
+        const bare = this.built[id] as Location;
+        delete this.built[id];
+        this.engine.disposeScene(bare.scene, () => Object.values(this.built).map((b) => b.scene));
+      }
     }
     const L = this.location(id);
     // keep only this place and its neighbours in memory: phones (iPhone above all) lose the
     // WebGL context, and with it the whole picture, if too many rooms sit on the GPU at once
     const keep = new Set([id, 'map']);
+    // a computer has the memory for the last few rooms too: going back is then instant
+    this.recent = [...this.recent.filter((r) => r !== id), id].slice(-6);
+    const roomy = !matchMedia('(pointer: coarse)').matches;
+    if (roomy) this.recent.forEach((r) => keep.add(r));
     const alive = () => Object.values(this.built).map((b) => b.scene);
     for (const k of Object.keys(this.built)) {
       // rooms of the same building stay together (they share state and set each other up)

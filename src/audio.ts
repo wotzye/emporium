@@ -637,6 +637,112 @@ export class Audio {
     };
   }
 
+
+  /**
+   * A Viennese waltz as if from a ballroom gramophone: the main theme of "The Blue Danube"
+   * (J. Strauss II, 1866, public domain) over oom-pah-pah, strings and a soft bass, band-limited,
+   * with the needle's crackle. Loops until the returned function is called.
+   */
+  waltz(o: { gain?: number } = {}) {
+    if (!this.ctx) return () => {};
+    const ctx = this.ctx;
+    const out = ctx.createGain();
+    out.gain.setValueAtTime(0, ctx.currentTime);
+    out.gain.linearRampToValueAtTime(o.gain ?? 0.35, ctx.currentTime + 2);
+    // the horn of the gramophone: no deep bass, no sparkle
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 180;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 3200;
+    out.connect(hp).connect(lp).connect(this.bus);
+    lp.connect(this.reverb);
+    const mtof = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
+    // melody [midi, beats] in 3/4; harmony one chord per bar
+    const MEL: [number, number][] = [
+      [62, 1], [62, 1], [66, 1], [69, 2], [81, 0.5], [81, 0.5], [78, 2], [78, 1],
+      [62, 1], [62, 1], [66, 1], [69, 2], [83, 0.5], [83, 0.5], [79, 2], [79, 1],
+      [61, 1], [61, 1], [64, 1], [71, 2], [83, 0.5], [83, 0.5], [79, 2], [79, 1],
+      [61, 1], [61, 1], [64, 1], [71, 2], [83, 0.5], [83, 0.5], [78, 2], [78, 1],
+      [62, 1], [62, 1], [66, 1], [69, 1], [74, 2], [86, 0.5], [86, 0.5], [81, 2], [81, 1],
+      [62, 1], [62, 1], [66, 1], [69, 1], [74, 2], [86, 0.5], [86, 0.5], [83, 2], [83, 1],
+      [64, 1], [64, 1], [67, 1], [71, 3], [69, 1], [66, 1], [64, 1], [74, 3], [74, 3], [69, 1],
+    ];
+    const D = [50, 62, 66, 69], A7 = [45, 61, 64, 67], G = [43, 59, 62, 67], E = [52, 64, 67, 71];
+    const HAR = [D, D, D, D, D, D, A7, A7, A7, A7, A7, D, D, D, D, D, D, G, G, G, E, A7, A7, D];
+    const beat = 0.31;
+    const barLen = beat * 3;
+    let t0 = ctx.currentTime + 0.2;
+    let stopped = false;
+    const voice = (type: OscillatorType, f: number, t: number, dur: number, amp: number, attack: number, vib = 0) => {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f, t);
+      if (vib) {
+        const lfo = ctx.createOscillator();
+        lfo.frequency.value = 5.5;
+        const lg = ctx.createGain();
+        lg.gain.value = f * vib;
+        lfo.connect(lg).connect(osc.frequency);
+        lfo.start(t);
+        lfo.stop(t + dur + 0.3);
+      }
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(amp, t + attack);
+      g.gain.setValueAtTime(amp, t + Math.max(attack, dur - 0.08));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.25);
+      osc.connect(g).connect(out);
+      osc.start(t);
+      osc.stop(t + dur + 0.3);
+    };
+    const pass = () => {
+      if (stopped) return;
+      const t = t0;
+      // the band: bass on one, chord on two and three
+      HAR.forEach((ch, b) => {
+        const tb = t + b * barLen;
+        voice('triangle', mtof(ch[0]), tb, beat * 0.9, 0.16, 0.01);
+        for (const k of [1, 2]) for (const m of ch.slice(1)) voice('sawtooth', mtof(m), tb + k * beat, beat * 0.55, 0.018, 0.02);
+      });
+      // the violins: the tune
+      let tm = t;
+      for (const [m, b] of MEL) {
+        voice('sawtooth', mtof(m), tm, b * beat * 0.95, 0.03, 0.04, 0.006);
+        voice('sine', mtof(m), tm, b * beat * 0.95, 0.05, 0.03, 0.006);
+        tm += b * beat;
+      }
+      t0 = t + HAR.length * barLen;
+      // the next turn of the record, scheduled a little before this one ends
+      timer = window.setTimeout(pass, Math.max(0, (t0 - ctx.currentTime - 1.5) * 1000));
+    };
+    // the needle: soft random crackle
+    const nbuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = nbuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() < 0.0008 ? (Math.random() - 0.5) * 0.9 : (Math.random() - 0.5) * 0.015;
+    const ns = ctx.createBufferSource();
+    ns.buffer = nbuf;
+    ns.loop = true;
+    const ng = ctx.createGain();
+    ng.gain.value = 0.5;
+    ns.connect(ng).connect(out);
+    ns.start();
+    let timer = 0;
+    pass();
+    return () => {
+      if (stopped) return;
+      stopped = true;
+      clearTimeout(timer);
+      const t = ctx.currentTime;
+      out.gain.cancelScheduledValues(t);
+      out.gain.setValueAtTime(out.gain.value, t);
+      out.gain.linearRampToValueAtTime(0, t + 0.8);
+      ns.stop(t + 0.9);
+      window.setTimeout(() => out.disconnect(), 1500);
+    };
+  }
+
   /** The big one. Softer when reduced scares are on. */
   stinger() {
     if (!this.ctx) return;
