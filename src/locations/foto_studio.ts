@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Game, Location, Hotspot, Interaction } from '../game';
 import { room, rbox, mesh, dust, textPlane, hitBox, canvasTex, noise, woodMaterial, mat, cyl, lathe } from '../builders';
 import { prop } from '../models';
-import { createBarberGhost } from '../characters';
+import { figureGhost } from '../characters';
 import { t } from '../i18n';
 import { fotoWall, bellowsCamera, sleep } from './foto_common';
 
@@ -143,7 +143,7 @@ export function createFotoStudio(g: Game): Location {
   bc.body.add(wheel);
 
   // the one who stands by the chair: only the lens sees him (until the end)
-  const giulio = createBarberGhost(false);
+  const giulio = figureGhost('giulio_figura', 1.74);
   giulio.group.position.set(chairX + 0.45, 0, chairZ + 0.1);
   giulio.group.rotation.y = 0.2;
   giulio.setOpacity(0.55);

@@ -525,10 +525,13 @@ export class UI {
       p.textContent = text;
       b.append(p);
       let close = () => {};
+      // the tap that closed the last line of dialogue must not land on an option as well
+      const shown = performance.now();
       options.forEach((o, i) => {
         const btn = el('button', 'opt');
         btn.textContent = o;
         btn.onclick = () => {
+          if (performance.now() - shown < 900) return;
           close();
           res(i);
         };

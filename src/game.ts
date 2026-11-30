@@ -382,8 +382,13 @@ export class Game {
         if (!was && missed.size && !modelsDone()) {
           delete this.built[id];
           this.engine.disposeScene(N.scene, () => Object.values(this.built).map((b) => b.scene));
-          void loadNow([...missed]);
-          this.prewarmTimer = window.setTimeout(step, 400);
+          // fetch what it lacks, then build it again (it used to be dropped from the queue here, and
+          // the room was then built from scratch, and compiled, only when you walked in)
+          const wait = loadNow([...missed]);
+          queue.unshift(id);
+          void wait.finally(() => {
+            if (this.loc === L) this.prewarmTimer = window.setTimeout(step, 200);
+          });
           return;
         }
         this.engine.prewarm(N.scene).finally(() => (this.prewarmTimer = window.setTimeout(step, 400)));

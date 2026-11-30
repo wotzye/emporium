@@ -124,7 +124,7 @@ game.engine.renderer.domElement.addEventListener('webglcontextlost', (e) => {
 });
 
 /** shown in a corner of the title screen, so you can tell which version the phone is running */
-const VERSION = 'v0.32.1';
+const VERSION = 'v0.33';
 
 /** EmporiumEscape presents: the logo out of the dark, a bell, then the title */
 function splash(): Promise<void> {

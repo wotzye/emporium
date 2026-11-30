@@ -112,7 +112,8 @@ export function createRadioCamera(g: Game): Location {
     c.fillStyle = 'rgba(30,26,22,0.8)';
     c.lineWidth = 2;
     c.font = "16px 'Courier New', monospace";
-    const toPx = (z: number, y: number) => [((z + 1.1) / 2.2) * w, ((1.9 - y) / 0.9) * h];
+    // the plane is turned to face the room: its left edge is at +z
+    const toPx = (z: number, y: number) => [((1.1 - z) / 2.2) * w, ((1.9 - y) / 0.9) * h];
     const marks: [number, number, number, string][] = [[0.75, 1.55, 1, '3/4'], [0.2, 1.2, 1, '17/5'], [-0.85, 1.65, 1, '2/6'], [SPOT.x, SPOT.y, 6, '12/6 !!'], [0.55, 1.15, 1, '?']];
     for (const [z, y, n, lab] of marks) {
       const [x, yy] = toPx(z, y);

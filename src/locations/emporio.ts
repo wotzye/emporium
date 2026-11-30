@@ -153,7 +153,7 @@ export function createEmporio(g: Game): Location {
   merchant.traverse((o) => (o.userData.noPick = true));
   scene.add(merchant);
   // after the end he is gone: only his empty chair is left
-  merchant.visible = !g.flag('finale');
+  merchant.visible = !g.flag('churchKeyGiven');
   const eyes = { set visible(v: boolean) { merchantC.setEyes(v); } };
   merchantC.setEyes(false);
 
@@ -548,7 +548,7 @@ export function createEmporio(g: Game): Location {
       } else if (g.has('watch')) {
         await g.say([{ who: 'mercante', key: 'emp.haveWatch' }]);
       } else if (g.flag('finaleAccept')) {
-        await g.say([{ who: 'diego', key: 'emp.finalAccept1' }, { who: 'diego', key: 'emp.finalAccept2' }]);
+        await g.say([{ who: 'diego', key: 'emp.finalAccept1' }, { who: 'diego', key: 'emp.finalAccept2' }, { who: 'diego', key: 'emp.finalAccept3' }]);
       } else if (g.flag('finale')) {
         await g.say([{ who: 'diego', key: 'emp.final1' }, { who: 'diego', key: 'emp.final2' }]);
       } else if (g.flag('m2.done')) {
@@ -573,6 +573,15 @@ export function createEmporio(g: Game): Location {
     }
   };
 
+  // the key of San Michele handed over, he is gone from behind the counter: only his voice is left
+  const vanish = async () => {
+    g.audio.sfx('whisper');
+    g.setFlicker(true, 0.9);
+    await sleep(600);
+    merchant.visible = false;
+    await sleep(500);
+    g.setFlicker(false);
+  };
   const PLACED = { razor: 'placedRazor', glasses: 'placedGlasses', watch: 'placedWatch', camera: 'placedCamera', radio: 'placedRadio' } as const;
   const placedCount = () => Object.values(PLACED).filter((f) => g.flag(f)).length;
   const placeObject = async (item: 'razor' | 'glasses' | 'watch' | 'camera' | 'radio') => {
@@ -623,6 +632,7 @@ export function createEmporio(g: Game): Location {
         g.rebuild('map');
       }
       await g.say([{ who: 'mercante', key: 'emp.placed5d' }, { who: 'diego', key: 'emp.placed5c' }]);
+      await vanish();
     }
     await g.view('main');
   };
@@ -708,7 +718,7 @@ export function createEmporio(g: Game): Location {
       if (item) return g.nope();
       await g.say([{ who: 'diego', key: 'emp.case1' }, { who: 'diego', key: 'emp.case2' }]);
     } },
-    { id: 'shelves', obj: hShelves, view: 'books', tap: async (item) => {
+    { id: 'shelves', obj: hShelves, view: 'books', when: () => !ended(), tap: async (item) => {
       if (item) return g.nope();
       await g.say('emp.shelves');
     } },
@@ -777,7 +787,7 @@ export function createEmporio(g: Game): Location {
       }
     },
     enter: async () => {
-      merchant.visible = !ended();
+      merchant.visible = !g.flag('churchKeyGiven');
       hourglass.visible = !ended();
       ledger.visible = !ended();
       preloadPhotos(['bar', 'ada', 'ora', 'foto', 'radio'].flatMap((k) => [1, 2, 3, 4, 5].map((n) => `mem_${k}_${n}`)));
@@ -789,6 +799,7 @@ export function createEmporio(g: Game): Location {
         g.give('churchkey');
         await g.say([{ who: 'mercante', key: 'emp.placed5d' }]);
         g.rebuild('map');
+        await vanish();
       }
       if (!g.flag('metMerchant')) {
         await sleep(600);

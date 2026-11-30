@@ -110,7 +110,8 @@ export function createChiesaCimitero(g: Game): Location {
   const DIG_DONE = 40;
   const showDig = () => {
     const k = Math.min(1, dug / DIG_DONE);
-    if (lisaMsgRef) lisaMsgRef.visible = k < 0.3;
+    // once the digging starts, the writing in the earth is gone: it would take the strokes of the shovel
+    if (lisaMsgRef) lisaMsgRef.visible = k < 0.3 && !g.flag('ch.digStart');
     mound.scale.y = Math.max(0.02, 1 - k);
     mound.position.y = 0.06 * mound.scale.y;
     holeM.opacity = k * 0.95;
@@ -318,6 +319,7 @@ export function createChiesaCimitero(g: Game): Location {
       if (!g.flag('ch.digStart')) {
         g.set('ch.digStart');
         g.deselect();
+        showDig();
         return g.say([{ who: 'diego', key: 'ch.dig1' }, { who: 'diego', key: 'ch.dig2' }]);
       }
       return say('ch.digHow');

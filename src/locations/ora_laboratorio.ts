@@ -4,7 +4,7 @@ import { room, rbox, mesh, dust, textPlane, hitBox, lightCone, canvasTex, noise,
 import { prop } from '../models';
 import { t } from '../i18n';
 import { oldPhoto } from '../photos';
-import { gear, brassMat, steelMat, wallClock } from './ora_common';
+import { gear, steelMat, wallClock } from './ora_common';
 
 /**
  * The workshop. On the bench, an open movement with three empty arbors between the spring
@@ -32,7 +32,8 @@ export function createOraLaboratorio(g: Game): Location {
     floor: woodMaterial({ base: '#3a2d20', repeat: [3, 3], plank: true }),
     ceil: plasterMaterial({ base: '#2e2b27', repeat: [2, 2] }),
   }));
-  const brass = brassMat();
+  // a pale, worn brass: the warm one turned red in the film's colour key on some screens
+  const brass = new THREE.MeshStandardMaterial({ color: 0xa49c86, metalness: 0.8, roughness: 0.4 });
   const steel = steelMat();
   scene.add(new THREE.AmbientLight(0xffffff, 0.05));
   const motes = dust([-1.7, 0.2, -1.6], [1.7, 2.5, 1.6], 120);

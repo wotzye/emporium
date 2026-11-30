@@ -11,7 +11,7 @@ import { sleep } from './ada_common';
  * wedding dress on a tailor's dummy. SCUCI L'ORLO, the machine downstairs said: unpick the hem of
  * the wedding dress and a folded note gives the trunk's combination. In the trunk, the glasses.
  */
-export const TRUNK_CODE = '2703';
+export const TRUNK_CODE = '1406';
 
 export function createAdaSoffitta(g: Game): Location {
   const scene = new THREE.Scene();

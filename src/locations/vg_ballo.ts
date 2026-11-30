@@ -267,6 +267,8 @@ export function createVgBallo(g: Game): Location {
 
   let stopMusic: (() => void) | null = null;
   let danceT = 7;
+  let part = g.flag('vg.d2') ? 1 : 0;
+  const aside = new THREE.Vector3();
   return {
     id: 'vg_ballo',
     nameKey: 'place.vgBallo',
@@ -285,7 +287,11 @@ export function createVgBallo(g: Game): Location {
       const dressed = !!g.flag('vg.d2');
       // naked, the music plays on but nobody dances: they stand where they were and stare
       const dancing = dressed || !!g.flag('vg.outfit');
-      if (dancing) danceT += dt;
+      // dressed properly: the couples stop and step aside, two rows along the walls, and leave him
+      // a clear way to the big suitcase (like the passengers in the train)
+      if (dressed) part = Math.min(1, part + dt / 2.2);
+      if (dancing && part === 0) danceT += dt;
+      const e = part * part * (3 - 2 * part);
       // the waltz: a slow turn around the hall, each couple turning gently on itself; when they
       // stare at him they stop where they are
       pairs.forEach((q) => {
@@ -296,6 +302,13 @@ export function createVgBallo(g: Game): Location {
           const R = ring ? 3.6 : 2.1;
           q.g.position.set(Math.cos(a) * R, 0, -0.6 + Math.sin(a) * R * 0.85);
           if (dancing) q.g.rotation.y = -a + Math.sin(danceT * 0.9 + q.i) * 0.6;
+          if (e > 0) {
+            const side = q.i % 2 ? 1 : -1, row = Math.floor(q.i / 2);
+            const fromR = q.g.rotation.y;
+            q.g.position.lerp(aside.set(side * 3.8, 0, -3.6 + row * 1.6), e);
+            // side by side along the wall, both turned towards the middle of the hall
+            q.g.rotation.y = fromR + (((side > 0 ? 0 : Math.PI) - fromR + Math.PI * 3) % (Math.PI * 2) - Math.PI) * e;
+          }
         }
         if (!dressed && !g.flag('vg.outfit')) {
           // naked: frozen, turned towards him

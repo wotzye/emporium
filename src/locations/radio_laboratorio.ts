@@ -108,7 +108,7 @@ export function createRadioLaboratorio(g: Game): Location {
   lens.visible = false; // the UV lens is out of the game
   scene.add(lens);
   // chalked on the wall above the recorder: Nello's reminder to himself
-  scene.add(uvInk([t('radio.uvTape1'), t('radio.uvTape2')], 0.7, 0.26).translateX(0.3).translateY(1.3).translateZ(-D / 2 + 0.03));
+  // (no note on the wall about playing the tape backwards: that is for the player to find out)
 
   // ---------------- hotspots ----------------
   const hTape = hitBox(0.55, 0.2, 0.4, 0.3, bY + 0.1, bZ + 0.05, 'tape');
