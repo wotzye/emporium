@@ -139,8 +139,16 @@ export async function photoMode(game: Game, factories: Record<string, Factory>, 
   $('fLoc').addEventListener('change', build);
   $('fView').addEventListener('change', setView);
   $('fBuild').addEventListener('click', build);
-  $('fShot').addEventListener('click', () => shoot(`${$<HTMLSelectElement>('fLoc').value}_${$<HTMLSelectElement>('fView').value}`));
-  $('fAll').addEventListener('click', async () => {
+  // encoding a 1920×1080 PNG takes several seconds: say so, or it looks like nothing happened
+  const busy = async (btn: HTMLButtonElement, job: () => Promise<void>) => {
+    if (btn.disabled) return;
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Salvataggio… (qualche secondo)';
+    try { await job(); } finally { btn.disabled = false; btn.textContent = label; }
+  };
+  $('fShot').addEventListener('click', () => busy($<HTMLButtonElement>('fShot'), () => shoot(`${$<HTMLSelectElement>('fLoc').value}_${$<HTMLSelectElement>('fView').value}`)));
+  $('fAll').addEventListener('click', () => busy($<HTMLButtonElement>('fAll'), async () => {
     if (!loc) return;
     const sel = $<HTMLSelectElement>('fView');
     for (const v of Object.keys(loc.views)) {
@@ -149,7 +157,7 @@ export async function photoMode(game: Game, factories: Record<string, Factory>, 
       await new Promise((r) => setTimeout(r, 400)); // let shadows and AO settle
       await shoot(`${$<HTMLSelectElement>('fLoc').value}_${v}`);
     }
-  });
+  }));
   const toggle = () => {
     box.style.display = box.style.display === 'none' ? '' : 'none';
     guide.style.display = box.style.display;
