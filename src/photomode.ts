@@ -96,6 +96,8 @@ export async function photoMode(game: Game, factories: Record<string, Factory>, 
     stopUpdate = engine.addUpdater((dt, t) => l.update?.(dt, t));
     if (old && old !== loc) engine.disposeScene(old.scene);
     applyLook();
+    // the game starts behind a black fade that only game.go() lifts: lift it here
+    void game.ui.fadeIn(300);
   }
 
   async function setView() {
